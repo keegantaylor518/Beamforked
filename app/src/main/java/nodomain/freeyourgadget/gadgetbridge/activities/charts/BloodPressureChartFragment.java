@@ -154,7 +154,8 @@ public class BloodPressureChartFragment extends AbstractChartFragment<BloodPress
 
         final int systolicColor = ContextCompat.getColor(requireContext(), R.color.blood_pressure_systolic_color);
         final int diastolicColor = ContextCompat.getColor(requireContext(), R.color.blood_pressure_diastolic_color);
-        final int heartRateColor = ContextCompat.getColor(requireContext(), R.color.chart_line_heart_rate);
+        // Pulse shares this chart with systolic/diastolic, so it takes the third tone.
+        final int heartRateColor = ContextCompat.getColor(requireContext(), R.color.light_chart_tertiary);
         final String pressureUnit = getString(R.string.unit_millimetre_of_mercury);
         final String pulseUnit = getString(R.string.bpm);
 

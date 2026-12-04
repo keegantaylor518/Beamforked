@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light chart palette (dark mode). -->
+    <color name="light_chart_content" type="color">#FFFFFF</color>
+    <color name="light_chart_secondary" type="color">#BBBBBB</color>
+    <color name="light_chart_tertiary" type="color">#666666</color>
+    <color name="light_chart_fill" type="color">#40FFFFFF</color>
+    <color name="light_chart_faint" type="color">#26FFFFFF</color>
+    <color name="light_chart_q1" type="color">#3A3A3A</color>
+    <color name="light_chart_q2" type="color">#5E5E5E</color>
+    <color name="light_chart_q3" type="color">#8C8C8C</color>
+    <color name="light_chart_q4" type="color">#C4C4C4</color>
+    <color name="light_chart_q5" type="color">#FFFFFF</color>
+</resources>

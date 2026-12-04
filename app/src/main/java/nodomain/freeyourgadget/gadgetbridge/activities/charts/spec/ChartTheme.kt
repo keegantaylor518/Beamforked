@@ -33,9 +33,10 @@ data class ChartTheme(
     companion object {
         private const val PREF_HEARTRATE_ALTERNATIVE_COLOR = "chart_heartrate_color"
         private const val DARK_LUMINANCE = 0.5
-        private val DARK_MARKER_BACKGROUND = Color.parseColor("#262626")
-        private val DARK_MARKER_TITLE = Color.parseColor("#B4B4B4")
-        private val DARK_MARKER_VALUE = Color.parseColor("#F2F2F2")
+        // Light frontend: a black tooltip outlined in the content color, like Light's own popups.
+        private val DARK_MARKER_BACKGROUND = Color.BLACK
+        private val DARK_MARKER_TITLE = Color.parseColor("#BBBBBB")
+        private val DARK_MARKER_VALUE = Color.WHITE
 
         fun from(context: Context): ChartTheme {
             val theme = context.theme
@@ -70,7 +71,7 @@ data class ChartTheme(
                 } else {
                     MaterialColors.getColor(context, R.attr.stat_tile_bg, surface)
                 },
-                markerBorderColor = MaterialColors.getColor(context, R.attr.stat_tile_border, Color.GRAY),
+                markerBorderColor = GBApplication.getTextColor(context),
                 markerTitleColor = if (dark) {
                     DARK_MARKER_TITLE
                 } else {

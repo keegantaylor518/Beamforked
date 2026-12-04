@@ -337,6 +337,7 @@ public abstract class AbstractChartFragment<D extends ChartsData> extends Abstra
 //        chart.getXAxis().setGranularity(60*5);
 
         setupLegend(chart);
+        nodomain.freeyourgadget.gadgetbridge.ui.light.LightChartStyle.apply(chart);
     }
 
     protected void configureBarLineChartDefaults(BarLineChartBase<?> chart) {

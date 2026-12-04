@@ -28,6 +28,7 @@ import com.github.mikephil.charting.components.YAxis.AxisDependency
 import com.github.mikephil.charting.formatter.IAxisValueFormatter
 import com.github.mikephil.charting.utils.Utils
 import nodomain.freeyourgadget.gadgetbridge.R
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightChartStyle
 import nodomain.freeyourgadget.gadgetbridge.activities.charts.spec.AxisSide
 import nodomain.freeyourgadget.gadgetbridge.activities.charts.spec.AxisSpec
 import nodomain.freeyourgadget.gadgetbridge.activities.charts.spec.ChartSpec
@@ -137,6 +138,7 @@ class GbChartView @JvmOverloads constructor(
             axis.isDrawAxisLineEnabled = false
         }
         axisRight.isDrawGridLinesEnabled = false
+        LightChartStyle.apply(this)
 
         ViewCompat.setAccessibilityDelegate(this, accessibility)
     }

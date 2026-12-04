@@ -4,9 +4,9 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.util.TypedValue
 import nodomain.freeyourgadget.gadgetbridge.activities.charts.spec.ChartTheme
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightChartStyle
 
 internal class ChartTooltipPainter(context: Context, theme: ChartTheme) {
     private val metrics = context.resources.displayMetrics
@@ -16,7 +16,7 @@ internal class ChartTooltipPainter(context: Context, theme: ChartTheme) {
     private val paddingHorizontal = dp(10f)
     private val paddingVertical = dp(8f)
     private val lineGap = dp(5f)
-    private val cornerRadius = dp(8f)
+    private val cornerRadius = dp(4f)
     private val swatchSize = dp(8f)
     private val swatchRadius = dp(2f)
     private val swatchGap = dp(6f)
@@ -32,12 +32,12 @@ internal class ChartTooltipPainter(context: Context, theme: ChartTheme) {
     private val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = theme.markerTitleColor
         textSize = sp(11f)
-        typeface = Typeface.DEFAULT
+        typeface = LightChartStyle.typeface()
     }
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = theme.markerValueColor
         textSize = sp(13f)
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        typeface = LightChartStyle.typeface(500)
     }
     private val swatchPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
