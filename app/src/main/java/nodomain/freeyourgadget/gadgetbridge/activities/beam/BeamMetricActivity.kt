@@ -117,21 +117,24 @@ class BeamMetricActivity : BeamDayActivity<BeamMetricActivity.Data>() {
         return WidgetConfig(instance, Prefs(GBApplication.getWidgetSharedPrefs(instance.instanceId)), true, emptySet())
     }
 
+    /** Daily totals are read from zero; levels that barely move (VO2 max, weight) from just under the lowest day. */
+    private val isTotal get() = widget?.id in setOf(StepsWidget.id, DistanceWidget.id, "calories_active", "calories_segmented", "activetime")
+
     @Composable
     override fun ColumnScope.Content(data: Data, view: Int) {
         val context = LocalContext.current
         val metric = data.selected.metric
         val isWeek = views()[view] == R.string.beam_view_week
-        if (metric == null || (data.selected.number == null && data.days.all { it.number == null })) {
-            return BeamMessage(context.getString(R.string.beam_no_data_week))
-        }
-        val (number, unit) = split(metric.value, data.title)
+        val have = data.days.filter { it.number != null }
+        val (_, unit) = split((metric ?: have.lastOrNull()?.metric)?.value ?: "", data.title)
         // The title already names the stat; only a real unit (km, kg, %) goes beside the number.
-        BeamHero(number, unit?.takeUnless { it == data.title.uppercase() }, metric.target?.let { context.getString(R.string.beam_of_goal, it) } ?: metric.detail)
+        val heroUnit = unit?.takeUnless { it == data.title.uppercase() }
+        val format = formatter(data)
 
         val hourly = data.hourly
         if (!isWeek && hourly != null) {
-            if (hourly.isEmpty()) return BeamMessage(context.getString(R.string.beam_no_data_day))
+            if (metric == null || hourly.isEmpty()) return BeamMessage(context.getString(R.string.beam_no_data_day))
+            BeamHero(split(metric.value, data.title).first, heroUnit, metric.target?.let { context.getString(R.string.beam_of_goal, it) } ?: metric.detail)
             val content = LightThemeTokens.colors.content
             BeamFill {
                 LightBarStrip(
@@ -145,9 +148,25 @@ class BeamMetricActivity : BeamDayActivity<BeamMetricActivity.Data>() {
                     height = FILL,
                 )
             }
-            BeamStatGrid(weekStats(context, data, unit))
+            // About the day itself, like every other DAY view.
+            val peak = hourly.maxBy { it.second }
+            BeamStatGrid(
+                listOf(
+                    context.getString(R.string.beam_stat_hours_moving, hourly.count { it.second >= 250f }),
+                    context.getString(
+                        R.string.beam_stat_peak_hour,
+                        NumberFormat.getIntegerInstance().format(peak.second.toInt()),
+                        clockTime(context, java.util.Date(peak.first * 1000)),
+                    ),
+                ),
+            )
             return
         }
+
+        // WEEK: the 7-day average on top, the days as bars, then avg / high / low / days recorded.
+        if (have.isEmpty()) return BeamMessage(context.getString(R.string.beam_no_data_week))
+        val values = have.map { it.number!! }
+        BeamHero(format(values.average().toFloat()), heroUnit, context.getString(R.string.beam_avg_7_days))
         BeamFill {
             LightWeekBars(
                 values = data.days.map { it.number ?: 0f },
@@ -155,32 +174,25 @@ class BeamMetricActivity : BeamDayActivity<BeamMetricActivity.Data>() {
                 labels = data.days.map { d -> d.metric?.takeIf { d.number != null }?.let { split(it.value, data.title).first } ?: "–" },
                 modifier = Modifier.weight(1f),
                 height = FILL,
-                zeroBased = false,
+                zeroBased = isTotal,
             )
         }
-        BeamStatGrid(weekStats(context, data, unit))
+        val suffix = heroUnit?.let { " ${it.lowercase()}" } ?: ""
+        BeamStatGrid(weekFigures(context, values, { format(it) + suffix }))
     }
 
-    /** "8,120 avg", "11,402 high", "3,950 low" over the days that have a value. */
-    private fun weekStats(context: Context, data: Data, unit: String?): List<String> {
+    /** Formats like the stat itself: clock times as h:mm, whole numbers with grouping, else one decimal. */
+    private fun formatter(data: Data): (Float) -> String {
         val have = data.days.filter { it.number != null }
-        if (have.isEmpty()) return emptyList()
         val clock = have.any { it.metric!!.value.contains(':') }
         val whole = have.all { it.number!! % 1f == 0f }
-        val suffix = unit?.takeIf { it != data.title.uppercase() && it.isNotBlank() && it.lowercase() != data.title.lowercase() }
-            ?.let { " ${it.lowercase()}" } ?: ""
-        fun fmt(v: Float) = when {
-            clock -> formatClock((v * 3600).toLong())
-            whole -> NumberFormat.getIntegerInstance().format(Math.round(v))
-            else -> "%.1f".format(v)
-        } + suffix
-        val values = have.map { it.number!! }
-        return listOf(
-            context.getString(R.string.beam_stat_avg_s, fmt(values.average().toFloat())),
-            context.getString(R.string.beam_stat_high_s, fmt(values.max())),
-            context.getString(R.string.beam_stat_low_s, fmt(values.min())),
-            context.getString(R.string.beam_stat_days_s, have.size),
-        )
+        return { v ->
+            when {
+                clock -> formatClock((v * 3600).toLong())
+                whole -> NumberFormat.getIntegerInstance().format(Math.round(v))
+                else -> "%.1f".format(v)
+            }
+        }
     }
 
     companion object {

@@ -137,6 +137,16 @@ class DashboardFragment : Fragment(), HeaderShadePage {
 
     override fun onResume() {
         super.onResume()
+        val followed = nodomain.freeyourgadget.gadgetbridge.activities.beam.BeamSelectedDay.take()
+        if (followed != null) {
+            val picked = GregorianCalendar.getInstance().apply { timeInMillis = followed }
+            if (!DateTimeUtils.isSameDay(picked, day)) {
+                val today = GregorianCalendar.getInstance()
+                // Today is "now" on the board; any other day is read at midday.
+                day.timeInMillis = if (DateTimeUtils.isSameDay(picked, today)) today.timeInMillis else followed + 12 * 3600 * 1000L
+                isConfigChanged = true
+            }
+        }
         if (isConfigChanged) {
             isConfigChanged = false
             fullRefresh()

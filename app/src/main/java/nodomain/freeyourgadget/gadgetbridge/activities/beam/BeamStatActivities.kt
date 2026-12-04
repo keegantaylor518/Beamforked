@@ -54,19 +54,21 @@ private fun ColumnScope.WeekFill(
     letters: List<String>,
     labels: List<String>,
     ranges: List<Pair<Float, Float>>? = null,
+    zeroBased: Boolean = true,
 ) {
     BeamFill {
-        LightWeekBars(values, letters, labels, Modifier.weight(1f), ranges = ranges, height = FILL)
+        LightWeekBars(values, letters, labels, Modifier.weight(1f), ranges = ranges, height = FILL, zeroBased = zeroBased)
     }
 }
 
+private fun whole(v: Float) = Math.round(v).toString()
+
 // ---------------------------------------------------------------------------------------------
 
-/** Heart rate. Day: resting, the day as a line. Zones: minutes per zone. Week: resting by day. */
+/** Heart rate. Day: latest, the day as a line, and time in zones. Week: resting by day. */
 class BeamHeartRateActivity : BeamDayActivity<HeartData.Day>() {
     override fun titleRes() = R.string.beam_heart_rate
     override fun load(day: BeamDay) = HeartData.load(device, day)
-    override fun views() = listOf(R.string.beam_view_day, R.string.beam_view_zones, R.string.beam_view_week)
 
     @Composable
     override fun ColumnScope.Content(data: HeartData.Day, view: Int) {
@@ -97,45 +99,19 @@ class BeamHeartRateActivity : BeamDayActivity<HeartData.Day>() {
                         context.getString(R.string.beam_stat_avg, data.avg),
                         context.getString(R.string.beam_stat_low, data.min),
                         context.getString(R.string.beam_stat_high, data.max),
+                    ) + listOfNotNull(
+                        data.zoneMinutes.drop(1).sum().takeIf { it > 0 }
+                            ?.let { context.getString(R.string.beam_stat_in_zones, formatClock(it * 60L)) },
                     ),
                 )
-            }
-            1 -> {
-                val minutes = data.zoneMinutes.drop(1)
-                if (minutes.none { it > 0 }) return BeamMessage(context.getString(R.string.beam_no_zones))
-                BeamHero("${minutes.sum()}", context.getString(R.string.beam_unit_min_in_zones), context.getString(R.string.beam_zones_from, data.zoneFloors[0]))
-                BeamFill { ZoneBars(minutes, data.zoneFloors) }
             }
             else -> {
                 val days = data.weekResting.filter { it > 0 }
                 if (days.isEmpty()) return BeamMessage(context.getString(R.string.beam_no_data_week))
-                BeamHero("${days.average().toInt()}", context.getString(R.string.beam_unit_resting_bpm), context.getString(R.string.beam_avg_7_days))
-                WeekFill(data.weekResting.map { it.toFloat() }, data.weekLetters, data.weekResting.map { if (it > 0) "$it" else "–" })
-                BeamStatGrid(listOf(context.getString(R.string.beam_stat_low, days.min()), context.getString(R.string.beam_stat_high, days.max())))
-            }
-        }
-    }
-}
-
-/** Zones 5 to 1, top down: name, a bar as long as the time spent, and the minutes. */
-@Composable
-private fun ColumnScope.ZoneBars(minutes: List<Int>, floors: IntArray) {
-    val content = LightThemeTokens.colors.content
-    val most = minutes.max().coerceAtLeast(1)
-    Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = beamInset())) {
-        for (z in 5 downTo 1) {
-            Row(Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.width(5f.lightGridUnitsAsDp())) {
-                    LightText("Z$z", LightTextVariant.Caps)
-                    LightText("${floors[z - 1]}+", LightTextVariant.Caps, secondary = true)
-                }
-                Canvas(Modifier.weight(1f).fillMaxHeight(0.45f)) {
-                    val w = minutes[z - 1].toFloat() / most * size.width
-                    if (w > 0f) drawRect(content, Offset.Zero, Size(w.coerceAtLeast(3f), size.height))
-                }
-                Box(Modifier.width(4f.lightGridUnitsAsDp()), contentAlignment = Alignment.CenterEnd) {
-                    LightText(formatClock(minutes[z - 1] * 60L), LightTextVariant.Fine, textAlign = TextAlign.End)
-                }
+                BeamHero(whole(days.average().toFloat()), context.getString(R.string.beam_unit_resting_bpm), context.getString(R.string.beam_avg_7_days))
+                // Resting HR moves a few beats a week: bars start just under the lowest day.
+                WeekFill(data.weekResting.map { it.toFloat() }, data.weekLetters, data.weekResting.map { if (it > 0) "$it" else "–" }, zeroBased = false)
+                BeamStatGrid(weekFigures(context, days.map { it.toFloat() }, ::whole))
             }
         }
     }
@@ -180,7 +156,7 @@ class BeamBodyEnergyActivity : BeamDayActivity<EnergyData.Day>() {
         } else {
             val days = data.weekRanges.filter { it.second > 0 }
             if (days.isEmpty()) return BeamMessage(context.getString(R.string.beam_no_data_week))
-            BeamHero("${days.map { it.second }.average().toInt()}", context.getString(R.string.beam_unit_avg_high), context.getString(R.string.beam_avg_7_days))
+            BeamHero(whole(days.map { it.second }.average().toFloat()), context.getString(R.string.beam_unit_avg_high), context.getString(R.string.beam_avg_7_days))
             WeekFill(
                 data.weekRanges.map { it.second.toFloat() },
                 data.weekLetters,
@@ -188,9 +164,9 @@ class BeamBodyEnergyActivity : BeamDayActivity<EnergyData.Day>() {
                 data.weekRanges.map { it.first.toFloat() to it.second.toFloat() },
             )
             BeamStatGrid(
-                listOf(
-                    context.getString(R.string.beam_stat_low, days.minOf { it.first }),
-                    context.getString(R.string.beam_stat_high, days.maxOf { it.second }),
+                weekFigures(
+                    context, days.map { it.second.toFloat() }, ::whole,
+                    low = days.minOf { it.first }.toFloat(),
                 ),
             )
         }
@@ -235,9 +211,9 @@ class BeamStressActivity : BeamDayActivity<StressDayData.Day>() {
         } else {
             val days = data.weekAvg.filter { it > 0 }
             if (days.isEmpty()) return BeamMessage(context.getString(R.string.beam_no_data_week))
-            BeamHero("${days.average().toInt()}", context.getString(R.string.beam_unit_avg), context.getString(R.string.beam_avg_7_days))
+            BeamHero(whole(days.average().toFloat()), context.getString(R.string.beam_unit_avg), context.getString(R.string.beam_avg_7_days))
             WeekFill(data.weekAvg.map { it.toFloat() }, data.weekLetters, data.weekAvg.map { if (it > 0) "$it" else "–" })
-            BeamStatGrid(listOf(context.getString(R.string.beam_stat_low, days.min()), context.getString(R.string.beam_stat_high, days.max())))
+            BeamStatGrid(weekFigures(context, days.map { it.toFloat() }, ::whole))
         }
     }
 }

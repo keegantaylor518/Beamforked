@@ -6399,4 +6399,7 @@
     <string name="beam_stat_low_s">%s low</string>
     <string name="beam_stat_days_s">%d days recorded</string>
     <string name="beam_this_week">This week</string>
+    <string name="beam_stat_in_zones">%s in zones</string>
+    <string name="beam_stat_hours_moving">%d hours moving</string>
+    <string name="beam_stat_peak_hour">%1$s steps at %2$s</string>
 </resources>

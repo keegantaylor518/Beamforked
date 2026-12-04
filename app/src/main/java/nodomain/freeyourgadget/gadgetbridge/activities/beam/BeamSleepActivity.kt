@@ -112,12 +112,7 @@ private fun ColumnScope.SleepWeek(data: SleepData.Screen) {
             height = FILL,
         )
     }
-    BeamStatGrid(
-        listOf(
-            context.getString(R.string.beam_stat_longest, formatClock(slept.maxOf { it.asleepSeconds })),
-            context.getString(R.string.beam_stat_shortest, formatClock(slept.minOf { it.asleepSeconds })),
-        ),
-    )
+    BeamStatGrid(weekFigures(context, slept.map { it.asleepSeconds.toFloat() }, { formatClock(it.toLong()) }))
 }
 
 /** Four lanes, deepest at the bottom; each stretch of a stage is a white bar in its lane. */

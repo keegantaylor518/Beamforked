@@ -66,7 +66,6 @@ class BeamCalendarActivity : AbstractGBActivity(), nodomain.freeyourgadget.gadge
                     BeamScreen(
                         title = getString(R.string.menuitem_calendar),
                         onBack = { finish() },
-                        corner = LightTopBarAction(getString(R.string.beam_today), onClick = { choose(BeamDay.today()) }),
                         bottom = {
                             BeamBottomBar(
                                 label = SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(month),

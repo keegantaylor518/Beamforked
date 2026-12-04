@@ -61,6 +61,36 @@ data class BeamDay(val startMillis: Long) {
 }
 
 /**
+ * Every WEEK view's figures, in one order: "7:31 avg", "8:42 high", "6:05 low", "6 days recorded".
+ * [low]/[high] override the extremes where they come from another series (Body Battery's ranges).
+ */
+fun weekFigures(
+    context: Context,
+    values: List<Float>,
+    format: (Float) -> String,
+    low: Float? = null,
+    high: Float? = null,
+): List<String> {
+    if (values.isEmpty()) return emptyList()
+    return listOf(
+        context.getString(R.string.beam_stat_avg_s, format(values.average().toFloat())),
+        context.getString(R.string.beam_stat_high_s, format(high ?: values.max())),
+        context.getString(R.string.beam_stat_low_s, format(low ?: values.min())),
+        context.getString(R.string.beam_stat_days_s, values.size),
+    )
+}
+
+/**
+ * The day last looked at on a detail screen, so the board can follow it when you come back.
+ * Taken (and cleared) by the board on resume.
+ */
+object BeamSelectedDay {
+    @Volatile var startMillis: Long? = null
+
+    fun take(): Long? = startMillis.also { startMillis = null }
+}
+
+/**
  * Shared frame for Beam's detail screens: back and title on top, the next view's name in the
  * corner (DAY ⇄ WEEK), ‹ day › in the bottom bar, and content loaded off the main thread.
  * Content is laid out to fill the screen, not scroll: hero at the top, the graphic stretching
@@ -73,6 +103,21 @@ abstract class BeamDayActivity<T : Any> : AbstractGBActivity(), nodomain.freeyou
     private var view by mutableStateOf(0)
     private var error by mutableStateOf(false)
     private var job: Job? = null
+
+    // Tapping the day in the bottom bar opens the calendar, as on the board.
+    private val calendar = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        val millis = result.data?.getLongExtra(nodomain.freeyourgadget.gadgetbridge.activities.dashboard.DashboardCalendarActivity.EXTRA_TIMESTAMP, 0) ?: 0
+        if (result.resultCode == RESULT_OK && millis > 0) select(BeamDay.of(millis))
+    }
+
+    private fun openCalendar() {
+        calendar.launch(
+            Intent(this, BeamCalendarActivity::class.java)
+                .putExtra(nodomain.freeyourgadget.gadgetbridge.activities.dashboard.DashboardCalendarActivity.EXTRA_TIMESTAMP, day.startMillis + 12 * 3600 * 1000L),
+        )
+    }
 
     @StringRes
     protected abstract fun titleRes(): Int
@@ -120,7 +165,7 @@ abstract class BeamDayActivity<T : Any> : AbstractGBActivity(), nodomain.freeyou
                         bottom = {
                             BeamBottomBar(
                                 label = dayTitle(day),
-                                onLabel = { select(BeamDay.today()) },
+                                onLabel = ::openCalendar,
                                 onPrevious = { select(day.plusDays(-stepDays())) },
                                 onNext = { select(minOf(day.plusDays(stepDays()), BeamDay.today(), compareBy { it.startMillis })) },
                                 nextEnabled = !day.isToday,
@@ -143,6 +188,7 @@ abstract class BeamDayActivity<T : Any> : AbstractGBActivity(), nodomain.freeyou
     private fun select(newDay: BeamDay) {
         if (newDay.startMillis > BeamDay.today().startMillis) return
         day = newDay
+        BeamSelectedDay.startMillis = newDay.startMillis
         data = null
         error = false
         job?.cancel()
