@@ -6262,7 +6262,7 @@
     <string name="beam_last_night">Last night</string>
     <string name="beam_loading">Loading…</string>
     <string name="beam_load_error">Couldn\'t load this day</string>
-    <string name="beam_no_sleep">No sleep recorded for this night</string>
+    <string name="beam_no_sleep">Nothing recorded this night.</string>
     <string name="beam_sleep_score">Sleep score %d</string>
     <string name="beam_stages">Stages</string>
     <string name="beam_stage_deep">Deep</string>
@@ -6275,7 +6275,7 @@
     <string name="beam_highest">Highest</string>
     <string name="beam_last_7_nights">Last 7 nights, hours</string>
     <string name="beam_yesterday">Yesterday</string>
-    <string name="beam_no_data_day">No data recorded this day</string>
+    <string name="beam_no_data_day">Nothing recorded this day.</string>
     <string name="beam_heart_rate">Heart rate</string>
     <string name="beam_body_battery">Body Battery</string>
     <string name="beam_stress">Stress</string>
@@ -6298,7 +6298,7 @@
     <string name="beam_stress_high">High</string>
     <string name="beam_time_per_level">Time per level</string>
     <string name="beam_avg_7_days">7-day average</string>
-    <string name="beam_no_workouts">No workouts in the last 30 days</string>
+    <string name="beam_no_workouts">Nothing recorded in the last 30 days.</string>
     <string name="beam_watch_add">Add</string>
     <string name="beam_pair_watch">Pair a device</string>
     <string name="beam_pair_watch_detail">Pair it in LightOS Bluetooth settings first</string>
@@ -6353,8 +6353,8 @@
     <string name="beam_unit_avg_high">avg high</string>
     <string name="beam_unit_min_in_zones">min in zones</string>
     <string name="beam_avg_7_nights">7-night average</string>
-    <string name="beam_no_sleep_week">No sleep recorded in the last 7 nights</string>
-    <string name="beam_no_data_week">No data in the last 7 days</string>
+    <string name="beam_no_sleep_week">Nothing recorded this week.</string>
+    <string name="beam_no_data_week">Nothing recorded this week.</string>
     <string name="beam_no_zones">No time in heart-rate zones this day</string>
     <string name="beam_zones_from">Zone 1 starts at %d bpm</string>
     <string name="beam_range_bpm">%1$d – %2$d bpm</string>
@@ -6402,4 +6402,22 @@
     <string name="beam_stat_in_zones">%s in zones</string>
     <string name="beam_stat_hours_moving">%d hours moving</string>
     <string name="beam_stat_peak_hour">%1$s steps at %2$s</string>
+    <string name="beam_welcome_title">Your health, on the Light Phone.</string>
+    <string name="beam_welcome_body">Beam shows sleep, heart rate, stress and workouts from your watch, ring or tracker.</string>
+    <string name="beam_welcome_bluetooth">It reads from your device over Bluetooth. Nothing leaves this phone, and there\'s no account.</string>
+    <string name="beam_welcome_continue">Continue</string>
+    <string name="beam_pair_looking">Looking for devices…</string>
+    <string name="beam_pair_none">Nothing found. Put your device in pairing mode, then scan again.</string>
+    <string name="beam_pair_unsupported">Not supported</string>
+    <string name="beam_unit_battery">% battery</string>
+    <string name="beam_backup">Backup</string>
+    <string name="beam_backup_save">Save a backup</string>
+    <string name="beam_backup_restore">Restore a backup</string>
+    <string name="beam_backup_restore_confirm">Replace everything</string>
+    <string name="beam_backup_note">A backup is one file with all your data and settings. Keep it somewhere off this phone.</string>
+    <string name="beam_backup_restore_warning">Restoring replaces all the data and settings on this phone with the backup. This can\'t be undone.</string>
+    <string name="beam_about_built_on">Built on Gadgetbridge and Gadgetbridge Light, both AGPL-3.0.</string>
+    <string name="beam_night_of">%s night</string>
+    <string name="beam_trained">trained</string>
+    <string name="beam_asleep">Asleep</string>
 </resources>

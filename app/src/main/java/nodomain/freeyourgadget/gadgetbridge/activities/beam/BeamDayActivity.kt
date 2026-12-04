@@ -189,7 +189,7 @@ abstract class BeamDayActivity<T : Any> : AbstractGBActivity(), nodomain.freeyou
         if (newDay.startMillis > BeamDay.today().startMillis) return
         day = newDay
         BeamSelectedDay.startMillis = newDay.startMillis
-        data = null
+        // The previous day stays on screen until the new one is ready: no "Loading…" flash.
         error = false
         job?.cancel()
         job = lifecycleScope.launch {

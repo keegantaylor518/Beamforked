@@ -1,5 +1,6 @@
 package nodomain.freeyourgadget.gadgetbridge.ui.light
 
+import androidx.compose.foundation.layout.height
 import nodomain.freeyourgadget.gadgetbridge.ui.light.lightClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -73,8 +74,8 @@ fun LightDevicesScreen(
             )
         }
         item {
-            LightGroupLabel(stringResource(R.string.beam_watch_add))
-            LightRow(stringResource(R.string.beam_pair_watch), stringResource(R.string.beam_pair_watch_detail), onClick = pair)
+            Spacer(Modifier.height(BeamSpace.group()))
+            BeamListItem(stringResource(R.string.beam_pair_watch), pair)
         }
     }
     val selectedDevice = devices.firstOrNull { it.address == menuAddress }
@@ -113,23 +114,9 @@ private fun LightDeviceActionsDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(LightThemeTokens.colors.background),
-        ) {
-            LightTopBar(
-                leftAction = LightTopBarBackAction(stringResource(R.string.light_action_back), onDismiss),
-                center = LightTopBarCenter.Text(stringResource(R.string.light_device_actions_title)),
-            )
-            LightSectionLabel(deviceName, Modifier.padding(horizontal = 16.dp))
-            androidx.compose.foundation.lazy.LazyColumn(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            ) {
-                items(actions, key = { it.id }) { action ->
-                    LightDeviceActionRow(action) { onAction(action.id) }
-                }
+        BeamScreen(deviceName, onBack = onDismiss, scroll = true) {
+            actions.forEach { action ->
+                BeamListItem(action.title, { onAction(action.id) }, enabled = action.enabled)
             }
         }
     }
@@ -170,6 +157,10 @@ private fun LightDeviceActionRow(action: LightMenuAction, onClick: () -> Unit) {
     }
 }
 
+/**
+ * One device, the way every Beam page reads: battery as the big number, the name and state
+ * under it, then its actions as plain uppercase words.
+ */
 @Composable
 private fun LightDeviceRow(
     device: LightDeviceUiState,
@@ -177,26 +168,26 @@ private fun LightDeviceRow(
     onMenuClick: () -> Unit,
     onQuickAction: (String) -> Unit,
 ) {
-    val status = listOfNotNull(device.state, device.battery?.let { stringResource(R.string.beam_battery, it) })
-        .joinToString(" · ")
+    val battery = device.battery?.let { Regex("""\d+""").find(it)?.value }
     Column(
         Modifier.fillMaxWidth()
-            .lightClickable(onClick = onClick)
-            .semantics {
+            .semantics(mergeDescendants = true) {
                 role = Role.Button
                 stateDescription = device.state
             }
-            .padding(horizontal = beamInset())
-            .padding(top = 16.dp, bottom = 14.dp),
+            .lightClickable(onClick = onClick)
+            .padding(top = BeamSpace.line(), bottom = BeamSpace.group()),
     ) {
-        LightText(device.name, LightTextVariant.Heading, maxLines = 1)
-        LightText(status, LightTextVariant.Detail, secondary = !device.connected)
+        BeamHero(
+            battery ?: "–",
+            stringResource(R.string.beam_unit_battery),
+            "${device.name} · ${device.state.lowercase()}",
+        )
     }
-    LightRule()
     device.quickActions.forEach { action ->
-        LightRow(action.label, onClick = { onQuickAction(action.id) })
+        BeamListItem(action.label, { onQuickAction(action.id) })
     }
-    LightRow(stringResource(R.string.beam_watch_more), stringResource(R.string.beam_watch_more_detail), onClick = onMenuClick)
+    BeamListItem(stringResource(R.string.beam_watch_more), onMenuClick)
 }
 
 @Composable
@@ -210,17 +201,11 @@ private fun LightHeartRateDialog(device: LightDeviceUiState, onDismiss: () -> Un
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth(0.94f)
-                .background(LightThemeTokens.colors.background)
-                .padding(horizontal = 12.dp),
-        ) {
-            LightTopBar(
-                leftAction = LightTopBarBackAction(stringResource(R.string.light_action_back), onDismiss),
-                center = LightTopBarCenter.Text(device.name),
-            )
-            LightText(message, LightTextVariant.Heading, Modifier.padding(vertical = 32.dp))
+        BeamScreen(device.name, onBack = onDismiss) {
+            Spacer(Modifier.weight(1f))
+            if (device.heartRate != null) BeamHero("${device.heartRate}", stringResource(R.string.beam_unit_bpm), null)
+            else BeamHero("–", stringResource(R.string.beam_unit_bpm), message)
+            Spacer(Modifier.weight(1f))
         }
     }
 }
@@ -238,31 +223,19 @@ private fun LightFindDeviceDialog(
         onDismissRequest = onStop,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth(0.94f)
-                .background(LightThemeTokens.colors.background)
-                .padding(horizontal = 12.dp),
-        ) {
-            LightTopBar(
-                leftAction = LightTopBarBackAction(stringResource(R.string.light_action_back), onStop),
-                center = LightTopBarCenter.Text(title),
-            )
+        BeamScreen(title, onBack = onStop) {
             if (target == null) {
                 if (perEarbud) {
-                    LightRow(stringResource(R.string.light_find_target_all), onClick = { onTarget("ALL") })
-                    LightRow(stringResource(R.string.light_find_target_left), onClick = { onTarget("LEFT") })
-                    LightRow(stringResource(R.string.light_find_target_right), onClick = { onTarget("RIGHT") })
+                    BeamListItem(stringResource(R.string.light_find_target_all), { onTarget("ALL") })
+                    BeamListItem(stringResource(R.string.light_find_target_left), { onTarget("LEFT") })
+                    BeamListItem(stringResource(R.string.light_find_target_right), { onTarget("RIGHT") })
                 } else {
-                    LightRow(stringResource(R.string.controlcenter_find_device), onClick = { onTarget("ALL") })
+                    BeamListItem(stringResource(R.string.controlcenter_find_device), { onTarget("ALL") })
                 }
             } else {
-                LightText(
-                    stringResource(R.string.light_find_device_active),
-                    LightTextVariant.Copy,
-                    Modifier.padding(vertical = 20.dp),
-                )
-                LightRow(stringResource(R.string.light_find_device_stop), onClick = onStop)
+                BeamMessage(stringResource(R.string.light_find_device_active))
+                Spacer(Modifier.weight(1f))
+                BeamBottomBar(stringResource(R.string.light_find_device_stop), onLabel = onStop)
             }
         }
     }

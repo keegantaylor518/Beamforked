@@ -109,7 +109,8 @@ public class DiscoveryActivityV2 extends AbstractGBActivity implements AdapterVi
         AdapterView.OnItemLongClickListener,
         BondingInterface,
         GBScanEventProcessor.Callback,
-        MenuProvider {
+        MenuProvider,
+        nodomain.freeyourgadget.gadgetbridge.activities.LightNativeScreen {
     private static final Logger LOG = LoggerFactory.getLogger(DiscoveryActivityV2.class);
 
     private static final int CHILD_RESULT = 0x826983; // "RES" as ASCII hex
@@ -132,6 +133,8 @@ public class DiscoveryActivityV2 extends AbstractGBActivity implements AdapterVi
     private Button usbConnectButton;
     private ComposeView discoveryState;
     private boolean scanning;
+    /** Beam draws its own screen; the old views stay as the activity's state, off screen. */
+    private nodomain.freeyourgadget.gadgetbridge.ui.light.BeamPairUi pairUi;
 
     private ActivityResultLauncher<Intent> authKeyLauncher;
 
@@ -205,6 +208,16 @@ public class DiscoveryActivityV2 extends AbstractGBActivity implements AdapterVi
         deviceCandidatesView.setAdapter(deviceCandidateAdapter);
         deviceCandidatesView.setOnItemClickListener(this);
         deviceCandidatesView.setOnItemLongClickListener(this);
+
+        final ComposeView beamPair = new ComposeView(this);
+        pairUi = nodomain.freeyourgadget.gadgetbridge.ui.light.BeamPairUi.bind(
+                beamPair,
+                this::finish,
+                () -> startButton.performClick(),
+                index -> onItemClick(null, null, index, index)
+        );
+        setContentView(beamPair);
+        syncPairUi();
 
         registerBroadcastReceivers();
 
@@ -306,6 +319,7 @@ public class DiscoveryActivityV2 extends AbstractGBActivity implements AdapterVi
 
             deviceCandidateAdapter.notifyDataSetChanged();
             discoveryState.setVisibility(deviceCandidates.isEmpty() ? View.VISIBLE : View.GONE);
+            syncPairUi();
 
             lastListRefresh = System.currentTimeMillis();
         });
@@ -402,6 +416,28 @@ public class DiscoveryActivityV2 extends AbstractGBActivity implements AdapterVi
             startButton.setText(getString(R.string.discovery_start_scanning));
             bluetoothProgress.setVisibility(View.GONE);
         }
+        if (isLightOsPhone()) startButton.setText(R.string.discovery_pair_in_lightos);
+        syncPairUi();
+    }
+
+    /** Copies the scan state into Beam's pairing screen. */
+    private void syncPairUi() {
+        if (pairUi == null) return;
+        final java.util.List<nodomain.freeyourgadget.gadgetbridge.ui.light.BeamPairUi.Candidate> list = new java.util.ArrayList<>();
+        for (final GBDeviceCandidate c : deviceCandidates) {
+            final DeviceType type = DeviceHelper.getInstance().resolveDeviceType(c);
+            String detail = getString(type.getDeviceCoordinator().getDeviceNameResource());
+            if (c.getRssi() > GBDevice.RSSI_UNKNOWN) detail += " · " + GB.formatRssi(c.getRssi());
+            list.add(new nodomain.freeyourgadget.gadgetbridge.ui.light.BeamPairUi.Candidate(
+                    c.getName() != null ? c.getName() : c.getMacAddress(), detail, type.isSupported()));
+        }
+        pairUi.update(
+                scanning,
+                startButton.getText().toString(),
+                startButton.isEnabled(),
+                list,
+                isLightOsPhone() ? getString(R.string.beam_pair_watch_detail) : null
+        );
     }
 
     @RequiresPermission("android.permission.BLUETOOTH_SCAN")
@@ -485,6 +521,7 @@ public class DiscoveryActivityV2 extends AbstractGBActivity implements AdapterVi
             startButton.setEnabled(false);
             bluetoothProgress.setVisibility(View.GONE);
         }
+        syncPairUi();
     }
 
     private boolean checkBluetoothAvailable() {
@@ -531,6 +568,7 @@ public class DiscoveryActivityV2 extends AbstractGBActivity implements AdapterVi
     private boolean ensureBluetoothReady() {
         final boolean available = checkBluetoothAvailable();
         startButton.setEnabled(available);
+        syncPairUi();
 
         if (available) {
             adapter.cancelDiscovery();

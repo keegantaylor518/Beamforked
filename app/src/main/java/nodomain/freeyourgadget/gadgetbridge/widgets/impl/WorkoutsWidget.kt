@@ -78,7 +78,7 @@ object WorkoutsWidget : GBWidget<WorkoutsWidget.Data> {
             if (data.count == 1) it.getLabel(context)
             else context.getString(R.string.beam_board_workouts_latest, data.count, it.getLabel(context))
         }
-        return LightMetric(label = "$unit $title", value = time, detail = detail)
+        return LightMetric(label = "$unit ${context.getString(R.string.beam_trained)}", value = time, detail = detail)
     }
 
     data class Data(val count: Int, val minutes: Long, val latest: ActivityKind?)

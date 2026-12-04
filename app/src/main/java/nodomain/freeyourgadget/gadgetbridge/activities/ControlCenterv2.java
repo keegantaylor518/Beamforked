@@ -430,7 +430,8 @@ public class ControlCenterv2 extends AppCompatActivity implements GBActivity {
 
 
     private void launchWelcomeActivity() {
-        startActivity(new Intent(this, WelcomeActivity.class));
+        // Beam: one Light screen (what it does, Bluetooth) instead of Gadgetbridge's welcome slides.
+        startActivity(new Intent(this, nodomain.freeyourgadget.gadgetbridge.activities.beam.BeamWelcomeActivity.class));
     }
 
     private void handleShortcut(Intent intent) {

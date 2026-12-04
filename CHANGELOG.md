@@ -12,6 +12,9 @@ LightOS look, taken from Light's own tools and the Light SDK.
 * Menu, Settings, Device and Calendar are plain uppercase lists, LightOS style.
 * Edit board: pick each of the board's five lines from the stats your device records, so rings and non-Garmin trackers get a board that fits them.
 * Every board stat opens a Light page: steps and distance hour by hour, and everything else (HRV, SpO2, weight, VO2 max, PAI, calories...) as its last seven days with average, high and low.
+* First run is one Light screen (what Beam does, Bluetooth), then straight to pairing. Pairing, the Device page and Settings are rebuilt as plain Light lists.
+* Settings: Profile, Units, Edit board, Backup, About. Backup saves or restores one file; Date & time and the notification settings are gone.
+* Detail screens keep the last day on screen while the next loads, sleep shows bed and wake under its lanes, and nights are named by their evening (WED NIGHT).
 * "Device" everywhere instead of "watch": any wearable Gadgetbridge supports works.
 * Splits and laps show as blocks of figures instead of a cut-off table.
 

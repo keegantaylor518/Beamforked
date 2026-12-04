@@ -1,144 +1,165 @@
 package nodomain.freeyourgadget.gadgetbridge.activities
 
-import androidx.compose.ui.text.input.KeyboardType
-import nodomain.freeyourgadget.gadgetbridge.BuildConfig
-import nodomain.freeyourgadget.gadgetbridge.model.ActivityUser
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightGroupLabel
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightHeadline
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightRule
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightStatRow
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightText
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTextInput
-import nodomain.freeyourgadget.gadgetbridge.ui.light.beamInset
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.padding
-
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
-import android.app.Activity
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.text.input.KeyboardType
+import nodomain.freeyourgadget.gadgetbridge.BuildConfig
 import nodomain.freeyourgadget.gadgetbridge.GBApplication
 import nodomain.freeyourgadget.gadgetbridge.R
-import nodomain.freeyourgadget.gadgetbridge.activities.NotificationManagementActivity
-import nodomain.freeyourgadget.gadgetbridge.util.PermissionsUtils
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightRow
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightSwitchRow
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightScrollContainer
+import nodomain.freeyourgadget.gadgetbridge.activities.beam.BeamBoardActivity
+import nodomain.freeyourgadget.gadgetbridge.model.ActivityUser
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamBottomBar
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamCaps
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamHero
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamListItem
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamScreen
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamSpace
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightText
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTextInput
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTextVariant
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTheme
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBar
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBarAction
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBarBackAction
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBarCenter
+import nodomain.freeyourgadget.gadgetbridge.ui.light.beamInset
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-class LightSettingsActivity : AbstractGBActivity(), nodomain.freeyourgadget.gadgetbridge.activities.LightNativeScreen {
+/**
+ * Beam's settings: only what changes what the board shows, plus backup and About. One plain
+ * uppercase list, each item a page of its own. Gadgetbridge's notification, interface and
+ * integration settings are left out on purpose.
+ */
+class LightSettingsActivity : AbstractGBActivity(), LightNativeScreen {
     private var destination by mutableStateOf(Destination.Home)
-    private var notificationAccess by mutableStateOf(false)
-    private var preferenceRefreshToken by mutableStateOf(0)
+    private var restoreFrom by mutableStateOf<Uri?>(null)
+
+    private val backupTo = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) runBackup(uri, "export")
+    }
+    private val pickBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            restoreFrom = uri
+            destination = Destination.ConfirmRestore
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         supportActionBar?.hide()
-        updateNotificationAccess()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (destination == Destination.Home) finish() else destination = Destination.Home
-            }
+            override fun handleOnBackPressed() = back()
         })
         setContentView(ComposeView(this).apply {
             setContent {
-            LightTheme {
-                when (val current = destination) {
-                    Destination.Home -> SettingsHome(
-                        onBack = { finish() },
-                        onUnits = { destination = Destination.Units },
-                        onProfile = { destination = Destination.Profile },
-                        onAbout = { destination = Destination.About },
-                        onLegacy = ::openLegacy,
-                    )
-                    Destination.Profile -> ProfileSettings(onBack = { destination = Destination.Home })
-                    Destination.About -> AboutBeam(onBack = { destination = Destination.Home })
-                    Destination.Units -> UnitsSettings(
-                        onBack = { destination = Destination.Home },
-                    )
-                    Destination.Notifications -> NotificationsSettings(
-                        onBack = { destination = Destination.Home },
-                        onLegacy = ::openLegacy,
-                        listenerEnabled = notificationAccess,
-                        refreshToken = preferenceRefreshToken,
-                    )
+                LightTheme {
+                    when (destination) {
+                        Destination.Home -> Home()
+                        Destination.Profile -> ProfileSettings(::back)
+                        Destination.Units -> UnitsSettings(::back)
+                        Destination.Backup -> Backup()
+                        Destination.ConfirmRestore -> ConfirmRestore()
+                        Destination.About -> AboutBeam(::back)
+                    }
                 }
             }
-            }
         })
     }
 
-    override fun onResume() {
-        super.onResume()
-        updateNotificationAccess()
+    private fun back() {
+        destination = when (destination) {
+            Destination.Home -> return finish()
+            Destination.ConfirmRestore -> Destination.Backup
+            else -> Destination.Home
+        }
     }
 
-    private fun updateNotificationAccess() {
-        notificationAccess = PermissionsUtils.checkPermission(
-            this,
-            PermissionsUtils.CUSTOM_PERM_NOTIFICATION_LISTENER,
+    @Composable
+    private fun Home() {
+        BeamScreen(getString(R.string.action_settings), ::back) {
+            BeamListItem(getString(R.string.beam_profile), { destination = Destination.Profile })
+            BeamListItem(getString(R.string.pref_title_unit_system), { destination = Destination.Units })
+            BeamListItem(getString(R.string.beam_menu_edit_board), {
+                startActivity(Intent(this@LightSettingsActivity, BeamBoardActivity::class.java))
+            })
+            BeamListItem(getString(R.string.beam_backup), { destination = Destination.Backup })
+            BeamListItem(getString(R.string.beam_about), { destination = Destination.About })
+        }
+    }
+
+    @Composable
+    private fun Backup() {
+        BeamScreen(getString(R.string.beam_backup), ::back) {
+            BeamListItem(getString(R.string.beam_backup_save), {
+                val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.ROOT).format(Date())
+                backupTo.launch("beam-$stamp.zip")
+            })
+            BeamListItem(getString(R.string.beam_backup_restore), { pickBackup.launch(arrayOf("application/zip")) })
+            Spacer(Modifier.weight(1f))
+            Note(getString(R.string.beam_backup_note))
+        }
+    }
+
+    /** Restoring overwrites everything, so it gets its own page and its own word in the bottom bar. */
+    @Composable
+    private fun ConfirmRestore() {
+        BeamScreen(
+            getString(R.string.beam_backup_restore),
+            ::back,
+            bottom = {
+                BeamBottomBar(getString(R.string.beam_backup_restore_confirm), onLabel = {
+                    restoreFrom?.let {
+                        GBApplication.deviceService().disconnect()
+                        runBackup(it, "import")
+                    }
+                    destination = Destination.Home
+                })
+            },
+        ) {
+            Spacer(Modifier.weight(1f))
+            Note(getString(R.string.beam_backup_restore_warning), secondary = false)
+            Spacer(Modifier.weight(1f))
+        }
+    }
+
+    private fun runBackup(uri: Uri, action: String) {
+        startActivity(
+            Intent(this, BackupRestoreProgressActivity::class.java)
+                .putExtra(BackupRestoreProgressActivity.EXTRA_URI, uri)
+                .putExtra(BackupRestoreProgressActivity.EXTRA_ACTION, action),
         )
-        preferenceRefreshToken++
     }
 
-    private fun openLegacy(screenKey: String) {
-        startActivity(Intent(this, SettingsActivity::class.java).apply {
-            putExtra(AbstractSettingsActivityV2.EXTRA_PREF_SCREEN, screenKey)
-        })
-    }
-
-    private enum class Destination { Home, Units, Notifications, Profile, About }
+    private enum class Destination { Home, Profile, Units, Backup, ConfirmRestore, About }
 }
 
-/**
- * Beam's settings: only what changes what the board shows. Gadgetbridge's notification,
- * interface and integration settings are left out on purpose.
- */
 @Composable
-private fun SettingsHome(
-    onBack: () -> Unit,
-    onUnits: () -> Unit,
-    onProfile: () -> Unit,
-    onAbout: () -> Unit,
-    onLegacy: (String) -> Unit,
-) {
-    val context = LocalContext.current
-    SettingsScaffold(context.getString(R.string.action_settings), onBack) {
-        LightGroupLabel(context.getString(R.string.beam_settings_you))
-        LightRow(context.getString(R.string.beam_profile), context.getString(R.string.beam_profile_detail), onClick = onProfile)
-        LightRow(context.getString(R.string.pref_title_unit_system), context.getString(R.string.light_settings_units_summary), onClick = onUnits)
-        LightGroupLabel(context.getString(R.string.beam_board))
-        LightRow(context.getString(R.string.beam_menu_edit_board), context.getString(R.string.beam_menu_edit_board_detail), onClick = {
-            context.startActivity(Intent(context, nodomain.freeyourgadget.gadgetbridge.activities.beam.BeamBoardActivity::class.java))
-        })
-        LightGroupLabel(context.getString(R.string.beam_settings_data))
-        LightRow(context.getString(R.string.beam_data), context.getString(R.string.beam_data_detail), onClick = {
-            context.startActivity(Intent(context, DataManagementActivity::class.java))
-        })
-        LightRow(context.getString(R.string.pref_header_datetime), onClick = { onLegacy("pref_key_datetime") })
-        LightGroupLabel(context.getString(R.string.app_name))
-        LightRow(context.getString(R.string.beam_about), onClick = onAbout)
-    }
+private fun ColumnScope.Note(text: String, secondary: Boolean = true) {
+    LightText(
+        text,
+        LightTextVariant.Copy,
+        Modifier.fillMaxWidth().padding(horizontal = beamInset()),
+        secondary = secondary,
+    )
 }
 
-/** Age, height, weight and sleep goal: what heart-rate zones, calories and goals are based on. */
+/** Birth date, height, weight and sleep goal: what heart-rate zones, calories and goals are based on. */
 @Composable
 private fun ProfileSettings(onBack: () -> Unit) {
-    val context = LocalContext.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = GBApplication.getPrefs().preferences
     fun read(key: String, default: String) = runCatching { prefs.getString(key, default) }.getOrNull()
         ?: runCatching { prefs.getInt(key, default.toInt()).toString() }.getOrDefault(default)
@@ -149,156 +170,82 @@ private fun ProfileSettings(onBack: () -> Unit) {
     fun save(key: String, value: String, valid: Boolean) {
         if (valid) prefs.edit().remove(key).putString(key, value).apply()
     }
-    SettingsScaffold(context.getString(R.string.beam_profile), onBack) {
-        LightText(
-            context.getString(R.string.beam_profile_why),
-            LightTextVariant.Detail,
-            Modifier.padding(horizontal = beamInset()).padding(top = 12.dp),
-            secondary = true,
+    @Composable
+    fun Field(label: String, value: String, hint: String, number: Boolean, onChange: (String) -> Unit) {
+        Spacer(Modifier.height(BeamSpace.group()))
+        BeamCaps(label)
+        LightTextInput(
+            value, onChange, hint,
+            Modifier.padding(horizontal = beamInset()),
+            keyboardType = if (number) KeyboardType.Number else KeyboardType.Text,
         )
-        LightGroupLabel(context.getString(R.string.beam_birth_date))
-        LightTextInput(birth, {
+    }
+    BeamScreen(context.getString(R.string.beam_profile), onBack, scroll = true) {
+        Field(context.getString(R.string.beam_birth_date), birth, "YYYY-MM-DD", false) {
             birth = it
             save(ActivityUser.PREF_USER_DATE_OF_BIRTH, it, runCatching { java.time.LocalDate.parse(it) }.isSuccess)
-        }, "YYYY-MM-DD")
-        LightRule()
-        LightGroupLabel(context.getString(R.string.beam_height_cm))
-        LightTextInput(height, {
+        }
+        Field(context.getString(R.string.beam_height_cm), height, "175", true) {
             height = it
             save(ActivityUser.PREF_USER_HEIGHT_CM, it, it.toIntOrNull()?.let { v -> v in 50..250 } == true)
-        }, "175", keyboardType = KeyboardType.Number)
-        LightRule()
-        LightGroupLabel(context.getString(R.string.beam_weight_kg))
-        LightTextInput(weight, {
+        }
+        Field(context.getString(R.string.beam_weight_kg), weight, "70", true) {
             weight = it
             save(ActivityUser.PREF_USER_WEIGHT_KG, it, it.toIntOrNull()?.let { v -> v in 20..300 } == true)
-        }, "70", keyboardType = KeyboardType.Number)
-        LightRule()
-        LightGroupLabel(context.getString(R.string.beam_sleep_goal_min))
-        LightTextInput(sleep, {
+        }
+        Field(context.getString(R.string.beam_sleep_goal_min), sleep, "480", true) {
             sleep = it
             save(ActivityUser.PREF_USER_SLEEP_DURATION_MINUTES, it, it.toIntOrNull()?.let { v -> v in 60..900 } == true)
-        }, "480", keyboardType = KeyboardType.Number)
-        LightRule()
+        }
+        Spacer(Modifier.height(BeamSpace.group()))
+        Note(context.getString(R.string.beam_profile_why))
     }
 }
 
 @Composable
 private fun AboutBeam(onBack: () -> Unit) {
-    val context = LocalContext.current
-    SettingsScaffold(context.getString(R.string.beam_about), onBack) {
-        LightHeadline(context.getString(R.string.app_name), "${context.getString(R.string.beam_version)} ${BuildConfig.VERSION_NAME}")
-        LightText(
-            context.getString(R.string.beam_about_text),
-            LightTextVariant.Copy,
-            Modifier.padding(horizontal = beamInset()).padding(vertical = 8.dp),
-        )
-        LightGroupLabel(context.getString(R.string.beam_built_on))
-        LightStatRow("Gadgetbridge", "AGPL-3.0")
-        LightStatRow("Gadgetbridge Light", "AGPL-3.0")
-        LightRow(context.getString(R.string.beam_source), "github.com/keegantaylor518/beamforked", onClick = {
-            context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/keegantaylor518/beamforked")))
-        })
-    }
-}
-
-@Composable
-private fun NotificationsSettings(
-    onBack: () -> Unit,
-    onLegacy: (String) -> Unit,
-    listenerEnabled: Boolean,
-    refreshToken: Int,
-) {
-    val context = LocalContext.current
-    val preferences = GBApplication.getPrefs().preferences
-    var screenOn by remember(refreshToken) { mutableStateOf(preferences.getBoolean("notifications_generic_whenscreenon", false)) }
-    var lowPriority by remember(refreshToken) { mutableStateOf(preferences.getBoolean("notifications_ignore_low_priority", true)) }
-    var workProfile by remember(refreshToken) { mutableStateOf(preferences.getBoolean("notifications_ignore_work_profile", false)) }
-    SettingsScaffold(context.getString(R.string.pref_header_notifications), onBack) {
-        LightRow(
-            title = context.getString(R.string.light_notification_access),
-            detail = if (listenerEnabled) context.getString(R.string.on) else context.getString(R.string.off),
-            onClick = {
-                (context as? Activity)?.let {
-                    PermissionsUtils.requestPermission(it, PermissionsUtils.CUSTOM_PERM_NOTIFICATION_LISTENER)
-                }
-            },
-        )
-        LightSwitchRow(
-            title = context.getString(R.string.light_notifications_when_screen_on),
-            checked = screenOn,
-            onCheckedChange = { checked ->
-                screenOn = checked
-                saveBoolean("notifications_generic_whenscreenon", checked)
-            },
-        )
-        LightSwitchRow(
-            title = context.getString(R.string.pref_title_notifications_ignore_low_priority),
-            checked = lowPriority,
-            onCheckedChange = { checked ->
-                lowPriority = checked
-                saveBoolean("notifications_ignore_low_priority", checked)
-            },
-        )
-        LightSwitchRow(
-            title = context.getString(R.string.pref_title_notifications_ignore_work_profile),
-            checked = workProfile,
-            onCheckedChange = { checked ->
-                workProfile = checked
-                saveBoolean("notifications_ignore_work_profile", checked)
-            },
-        )
-        LightRow(context.getString(R.string.pref_applications_settings), context.getString(R.string.light_notifications_applications_summary), onClick = {
-            context.startActivity(Intent(context, AppBlacklistActivity::class.java))
-        })
-        LightRow(context.getString(R.string.advanced_settings), context.getString(R.string.light_notifications_advanced_summary), onClick = {
-            context.startActivity(Intent(context, NotificationManagementActivity::class.java))
+    val context = androidx.compose.ui.platform.LocalContext.current
+    BeamScreen(context.getString(R.string.beam_about), onBack) {
+        BeamHero(BuildConfig.VERSION_NAME, context.getString(R.string.beam_version), null)
+        Spacer(Modifier.height(BeamSpace.group()))
+        Note(context.getString(R.string.beam_about_text), secondary = false)
+        Spacer(Modifier.weight(1f))
+        Note(context.getString(R.string.beam_about_built_on))
+        Spacer(Modifier.height(BeamSpace.line()))
+        BeamListItem(context.getString(R.string.beam_source), {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/keegantaylor518/beamforked")))
         })
     }
 }
 
 @Composable
 private fun UnitsSettings(onBack: () -> Unit) {
-    val context = LocalContext.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     val preferences = GBApplication.getPrefs().preferences
     var distance by remember { mutableStateOf(preferences.getString("unit_distance", "metric") ?: "metric") }
     var temperature by remember { mutableStateOf(preferences.getString("unit_temperature", "celsius") ?: "celsius") }
     var weight by remember { mutableStateOf(preferences.getString("unit_weight", "kilogram") ?: "kilogram") }
-    var nautical by remember { mutableStateOf(preferences.getBoolean("units_nautical", true)) }
 
-    SettingsScaffold(context.getString(R.string.pref_title_unit_system), onBack) {
+    BeamScreen(context.getString(R.string.pref_title_unit_system), onBack, scroll = true) {
         UnitChoice(
-            title = context.getString(R.string.pref_title_unit_distance),
-            selected = distance,
-            entries = context.resources.getStringArray(R.array.pref_entries_unit_system),
-            values = context.resources.getStringArray(R.array.pref_values_unit_system),
-            onSelected = { value -> distance = value; saveUnit("unit_distance", value) },
-        )
+            context.getString(R.string.pref_title_unit_distance), distance,
+            context.resources.getStringArray(R.array.pref_entries_unit_system),
+            context.resources.getStringArray(R.array.pref_values_unit_system),
+        ) { distance = it; saveUnit("unit_distance", it) }
         UnitChoice(
-            title = context.getString(R.string.pref_title_unit_temperature),
-            selected = temperature,
-            entries = context.resources.getStringArray(R.array.temperature_scales),
-            values = context.resources.getStringArray(R.array.temperature_scales_values),
-            onSelected = { value -> temperature = value; saveUnit("unit_temperature", value) },
-        )
+            context.getString(R.string.pref_title_unit_temperature), temperature,
+            context.resources.getStringArray(R.array.temperature_scales),
+            context.resources.getStringArray(R.array.temperature_scales_values),
+        ) { temperature = it; saveUnit("unit_temperature", it) }
         UnitChoice(
-            title = context.getString(R.string.pref_title_unit_weight),
-            selected = weight,
-            entries = context.resources.getStringArray(R.array.weight_scale_units),
-            values = context.resources.getStringArray(R.array.weight_scale_values),
-            onSelected = { value -> weight = value; saveUnit("unit_weight", value) },
-        )
-        LightSwitchRow(
-            title = context.getString(R.string.pref_title_nautical_units),
-            checked = nautical,
-            onCheckedChange = { checked ->
-                nautical = checked
-                saveBoolean("units_nautical", checked)
-            },
-        )
+            context.getString(R.string.pref_title_unit_weight), weight,
+            context.resources.getStringArray(R.array.weight_scale_units),
+            context.resources.getStringArray(R.array.weight_scale_values),
+        ) { weight = it; saveUnit("unit_weight", it) }
     }
 }
 
+/** A group name in capitals, then its options: the chosen one white with a dot, the rest gray. */
 @Composable
 private fun UnitChoice(
     title: String,
@@ -307,30 +254,16 @@ private fun UnitChoice(
     values: Array<String>,
     onSelected: (String) -> Unit,
 ) {
-    val context = LocalContext.current
-    LightText(title, LightTextVariant.Detail, secondary = true)
+    Spacer(Modifier.height(BeamSpace.group()))
+    BeamCaps(title)
     values.forEachIndexed { index, value ->
-        LightRow(
-            title = entries[index],
-            detail = if (value == selected) context.getString(R.string.light_selected) else null,
-            onClick = { onSelected(value) },
+        val chosen = value == selected
+        BeamListItem(
+            (if (chosen) "• " else "") + entries[index],
+            { onSelected(value) },
+            enabled = true,
+            dimmed = !chosen,
         )
-    }
-}
-
-@Composable
-private fun SettingsScaffold(
-    title: String,
-    onBack: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    val context = LocalContext.current
-    androidx.compose.foundation.layout.Column(modifier = Modifier) {
-        LightTopBar(
-            leftAction = LightTopBarBackAction(context.getString(R.string.light_action_back), onBack),
-            center = LightTopBarCenter.Text(title),
-        )
-        LightScrollContainer(modifier = Modifier.weight(1f)) { content() }
     }
 }
 
@@ -339,8 +272,4 @@ private fun saveUnit(key: String, value: String) {
     android.os.Handler(android.os.Looper.getMainLooper()).post {
         GBApplication.deviceService().onSendConfiguration(key)
     }
-}
-
-private fun saveBoolean(key: String, value: Boolean) {
-    GBApplication.getPrefs().preferences.edit().putBoolean(key, value).apply()
 }

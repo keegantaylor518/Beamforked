@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -39,9 +41,16 @@ class BeamSleepActivity : BeamDayActivity<SleepData.Screen>() {
 
     override fun load(day: BeamDay) = SleepData.load(device, day)
 
-    override fun dayTitle(day: BeamDay): String = when {
-        day.isToday -> getString(R.string.beam_last_night)
-        else -> day.label(this)
+    // A night belongs to the evening it starts: the one ending this morning is "last night",
+    // the one before it "Wed night", then "Mon, Nov 30 night".
+    override fun dayTitle(day: BeamDay): String {
+        val evening = day.plusDays(-1)
+        return when {
+            day.isToday -> getString(R.string.beam_last_night)
+            evening.startMillis > BeamDay.today().plusDays(-7).startMillis ->
+                getString(R.string.beam_night_of, java.text.SimpleDateFormat("EEE", java.util.Locale.getDefault()).format(evening.startMillis))
+            else -> getString(R.string.beam_night_of, java.text.SimpleDateFormat("EEE, MMM d", java.util.Locale.getDefault()).format(evening.startMillis))
+        }
     }
 
     @Composable
@@ -80,7 +89,7 @@ private fun ColumnScope.SleepNight(data: SleepData.Screen) {
     BeamHero(
         formatClock(night.asleepSeconds),
         context.getString(R.string.beam_unit_hrs),
-        "${clockTime(context, night.start)} – ${clockTime(context, night.end)}",
+        if (night.score > 0) context.getString(R.string.beam_sleep_score, night.score) else context.getString(R.string.beam_asleep),
     )
     BeamFill { Hypnogram(night) }
     val stats = buildList {
@@ -88,7 +97,6 @@ private fun ColumnScope.SleepNight(data: SleepData.Screen) {
             add("${formatClock(night.seconds(stage))} ${statWord(context.getString(stage.label))}")
         }
         if (night.hrAvg > 0) add(context.getString(R.string.beam_stat_avg_bpm, night.hrAvg))
-        if (night.score > 0) add(context.getString(R.string.beam_stat_score, night.score))
     }
     BeamStatGrid(stats)
 }
@@ -138,6 +146,12 @@ private fun ColumnScope.Hypnogram(night: SleepData.Night) {
                     }
                 }
             }
+        }
+        // Bed and wake under the lanes, like the 00–24 under every day chart.
+        Row(Modifier.fillMaxWidth().padding(start = 5f.lightGridUnitsAsDp(), top = 6.dp)) {
+            LightText(clockTime(context, night.start).uppercase(), LightTextVariant.Caps, secondary = true)
+            Spacer(Modifier.weight(1f))
+            LightText(clockTime(context, night.end).uppercase(), LightTextVariant.Caps, secondary = true)
         }
     }
 }

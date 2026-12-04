@@ -90,7 +90,6 @@ class BeamHeartRateActivity : BeamDayActivity<HeartData.Day>() {
                         modifier = Modifier.weight(1f),
                         height = FILL,
                         guide = data.resting.toFloat(),
-                        yLabels = "40" to "$top",
                     )
                 }
                 BeamStatGrid(

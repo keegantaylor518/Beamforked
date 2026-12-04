@@ -220,7 +220,14 @@ fun BeamCaps(text: String, modifier: Modifier = Modifier) {
 
 /** One plain list item, LightOS menu style: uppercase Copy, no rule, no ›. */
 @Composable
-fun BeamListItem(text: String, onClick: (() -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun BeamListItem(
+    text: String,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    /** Gray but still tappable: the options not chosen in a choice list. */
+    dimmed: Boolean = false,
+) {
     LightText(
         text.uppercase(),
         LightTextVariant.Copy,
@@ -228,7 +235,7 @@ fun BeamListItem(text: String, onClick: (() -> Unit)?, modifier: Modifier = Modi
             .then(if (onClick != null) Modifier.semantics { role = Role.Button } else Modifier)
             .lightClickable(enabled = enabled && onClick != null) { onClick?.invoke() }
             .padding(horizontal = beamInset(), vertical = 0.75f.lightGridUnitsAsDp()),
-        secondary = !enabled,
+        secondary = !enabled || dimmed,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )

@@ -60,9 +60,6 @@ class BeamMenuActivity : AbstractGBActivity(), nodomain.freeyourgadget.gadgetbri
                             startActivity(Intent(this@BeamMenuActivity, BeamWorkoutsActivity::class.java))
                         })
                         BeamListItem(getString(R.string.beam_menu_devices), { finishWith(RESULT_DEVICES) })
-                        BeamListItem(getString(R.string.beam_menu_edit_board), {
-                            startActivity(Intent(this@BeamMenuActivity, nodomain.freeyourgadget.gadgetbridge.activities.beam.BeamBoardActivity::class.java))
-                        })
                         BeamListItem(getString(R.string.action_settings), {
                             startActivity(Intent(this@BeamMenuActivity, LightSettingsActivity::class.java))
                         })
