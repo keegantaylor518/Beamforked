@@ -114,13 +114,13 @@ fun LightTopBar(
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             LightTopBarActionView(leftAction, Modifier.widthIn(max = 120.dp))
             Spacer(Modifier.weight(1f))
-            LightTopBarActionView(rightAction, Modifier.widthIn(max = 120.dp))
+            LightTopBarActionView(rightAction, Modifier.widthIn(max = 160.dp))
         }
         Box(Modifier.fillMaxWidth().height(height), contentAlignment = Alignment.Center) {
             when (val value = center) {
                 is LightTopBarCenter.Text -> LightText(
                     value.value, LightTextVariant.Fine,
-                    Modifier.widthIn(max = 190.dp)
+                    Modifier.widthIn(max = 170.dp)
                         .then(if (value.onClick != null) Modifier.semantics {
                             role = Role.Button
                             contentDescription = value.value

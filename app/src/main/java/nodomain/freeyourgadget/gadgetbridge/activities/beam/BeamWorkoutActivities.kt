@@ -449,8 +449,11 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
 
             val zoneNames = (1..5).map { getString(R.string.beam_zone, it) }
             val charts = workoutCharts.mapNotNull { c ->
-                val pts = c.series.points.filter { it.y.isFinite() }.map { it.x.toLong() to it.y.toFloat() }
+                // Zero readings are dropouts (cadence while stopped, a lost HR fix), not values.
+                val pts = c.series.points.filter { it.y.isFinite() && it.y != 0.0 }.map { it.x.toLong() to it.y.toFloat() }
                 if (pts.size < 2) return@mapNotNull null
+                // A line that only ever climbs (distance so far) says nothing the total doesn't.
+                if (pts.zipWithNext().all { (a, b) -> b.second >= a.second }) return@mapNotNull null
                 // The workout's own low and high, not the chart's fixed 40–220 scale.
                 val lo = pts.minOf { it.second }
                 val hi = pts.maxOf { it.second }
@@ -476,7 +479,8 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
                     ?.getAllActivitySamples((summary.startTime.time / 1000).toInt(), (summary.endTime.time / 1000).toInt())
                     ?: emptyList()) as List<ActivitySample>
                 val utils = HeartRateUtils.getInstance()
-                val hr = samples.filter { utils.isValidHeartRateValue(it.heartRate) }
+                // Day samples include stray spikes (210 at the start of a sample run): keep 35–200.
+                val hr = samples.filter { utils.isValidHeartRateValue(it.heartRate) && it.heartRate in 35..200 }
                     .map { (it.timestamp - summary.startTime.time / 1000) to it.heartRate.toFloat() }
                 if (hr.size < 2) emptyList() else {
                     val hi = hr.maxOf { it.second }
@@ -588,7 +592,7 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
                         }
                     }
                 }
-                BeamFigures(data.lines)
+                BeamStatGrid(data.lines, rows = 2)
             }
             View.ROUTE -> {
                 BeamFill { LightRouteMap(data.route, Modifier.weight(1f), height = FILL) }
