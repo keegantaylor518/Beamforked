@@ -29,6 +29,7 @@ import nodomain.freeyourgadget.gadgetbridge.widgets.impl.BodyFatWidget
 import nodomain.freeyourgadget.gadgetbridge.widgets.impl.BodyWaterWidget
 import nodomain.freeyourgadget.gadgetbridge.widgets.impl.MuscleMassWidget
 import nodomain.freeyourgadget.gadgetbridge.widgets.impl.WeightWidget
+import nodomain.freeyourgadget.gadgetbridge.widgets.impl.WorkoutsWidget
 
 /**
  * Resolves [GBWidget] implementations by their IDs ([GBWidget.id]) - the common ones

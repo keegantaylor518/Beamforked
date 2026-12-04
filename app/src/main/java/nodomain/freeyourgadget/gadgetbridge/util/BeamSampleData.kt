@@ -79,8 +79,8 @@ object BeamSampleData {
                         startTime = Date(start)
                         endTime = Date(start + TimeUnit.MINUTES.toMillis(plan.minutes.toLong()))
                         activityKind = plan.kind.code
-                        deviceId = device.id
-                        userId = user.id
+                        deviceId = device.id!!
+                        userId = user.id!!
                     })
                 }
             }
