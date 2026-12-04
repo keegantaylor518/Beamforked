@@ -146,6 +146,9 @@ android {
         versionName "0.10.0"
         versionCode 6
         vectorDrawables.useSupportLibrary = true
+        // Beam is English-only: its own screens have no translations, so shipping Gadgetbridge's
+        // 50-odd languages only mixed languages on screen and made resources.arsc ~10 MB.
+        resourceConfigurations += ["en"]
         buildConfigField "String", "GIT_HASH_SHORT", "\"${getGitHashShort()}\""
         buildConfigField "String", "GIT_DIRTY_STATUS", "\"${getGitDirtyFlag()}\""
         buildConfigField "boolean", "INTERNET_ACCESS", "false"
@@ -221,6 +224,8 @@ android {
 
         release {
             minifyEnabled true
+            // Drops drawables and layouts nothing references (strings are kept: see res/raw/keep.xml).
+            shrinkResources true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             if (System.getProperty("release_store_file") != null) {
                 signingConfig = signingConfigs.release
