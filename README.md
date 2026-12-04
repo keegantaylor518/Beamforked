@@ -4,10 +4,12 @@ Beam shows the health data from your wearable on the Light Phone III: sleep, hea
 Body Battery, stress and workouts, in the Light Phone's own visual language. It's read-only,
 keeps everything on the phone and needs no account.
 
+The name comes from a light beam, and from beaming the data to the phone.
+
 Any device Gadgetbridge supports works: Garmin, Amazfit/Zepp, Xiaomi, Huawei/Honor, Fossil,
 Pebble, Withings, Coros, Bangle.js, Colmi rings and the rest of
 [Gadgetbridge's list](https://gadgetbridge.org/gadgets/wearables/). The board's five lines can
-be changed under Menu → Edit board, so a device without Body Battery or stress gets a board of
+be changed under Settings → Edit board, so a device without Body Battery or stress gets a board of
 the stats it does record.
 
 Beam is built on [Gadgetbridge Light](https://github.com/jbriones95/GadgetbridgeLight), a
@@ -160,3 +162,9 @@ Alternatively you may use the standard logcat functionality to access the log.
 * Files in app/src/main/java/org/concentus are taken from the [Concentus](https://github.com/lostromb/concentus) project, licensed under the BSD-3 license by various holding parties
 * Files in GBDaoGenerator/src/de/greenrobot are taken from the [greenDAO](https://codeberg.org/Freeyourgadget/greenDAO) project (Gadgetbridge's fork), licensed under the GPLv3 by Markus Junginger, greenrobot
 * File app/src/main/java/nodomain/freeyourgadget/gadgetbridge/util/SearchPreferenceHighlighter.java is taken from [SearchPreference](https://github.com/ByteHamster/SearchPreference), licensed under the MIT license by ByteHamster
+
+## History
+
+Beam was developed in [keegantaylor518/Beamforked](https://github.com/keegantaylor518/Beamforked)
+(branch `beam`), a fork of Gadgetbridge Light, up to 0.10.0. That repository keeps the full commit
+history, including Gadgetbridge's; this one starts from the 0.10.0 source.

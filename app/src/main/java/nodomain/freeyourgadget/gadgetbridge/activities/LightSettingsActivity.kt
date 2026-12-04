@@ -213,7 +213,7 @@ private fun AboutBeam(onBack: () -> Unit) {
         Note(context.getString(R.string.beam_about_built_on))
         Spacer(Modifier.height(BeamSpace.line()))
         BeamListItem(context.getString(R.string.beam_source), {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/keegantaylor518/beamforked")))
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/keegantaylor518/beam")))
         })
     }
 }
