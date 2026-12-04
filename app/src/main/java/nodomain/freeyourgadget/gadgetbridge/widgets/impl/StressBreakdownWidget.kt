@@ -15,6 +15,7 @@ import nodomain.freeyourgadget.gadgetbridge.ui.light.LightMetric
  * Time-in-zone breakdown of stress over the period.
  */
 object StressBreakdownWidget : GaugeWidget<StressData?>() {
+    override val beamScreen = nodomain.freeyourgadget.gadgetbridge.activities.beam.BeamStressActivity::class.java
     override val id = "stress_breakdown"
     override val label = R.string.menuitem_stress
     override val name = R.string.menuitem_stress_breakdown

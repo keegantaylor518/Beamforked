@@ -14,6 +14,7 @@ import nodomain.freeyourgadget.gadgetbridge.ui.light.LightMetric
  * Current/average stress as a simple gauge.
  */
 object StressSimpleWidget : GaugeWidget<StressData?>() {
+    override val beamScreen = nodomain.freeyourgadget.gadgetbridge.activities.beam.BeamStressActivity::class.java
     override val id = "stress_simple"
     override val label = R.string.menuitem_stress
     override val name = R.string.menuitem_stress_simple

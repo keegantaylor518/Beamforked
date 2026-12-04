@@ -45,7 +45,10 @@ class BeamBoardActivity : AbstractGBActivity(), LightNativeScreen {
     private fun choices(): List<GBWidget<*>> {
         val supported = WidgetRegistry.available().ifEmpty { WidgetRegistry.all() }
         val taken = lines.filterIndexed { i, _ -> i != picking }.toSet()
-        return supported.filter { it.id !in taken }.sortedBy { getString(it.label) }
+        // A board line is one number: Today and Goals are multi-line panels, so they're left out.
+        return supported
+            .filter { it.id !in taken && (it is nodomain.freeyourgadget.gadgetbridge.widgets.impl.GaugeWidget<*> || it.id == "workouts") }
+            .sortedBy { getString(it.label) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

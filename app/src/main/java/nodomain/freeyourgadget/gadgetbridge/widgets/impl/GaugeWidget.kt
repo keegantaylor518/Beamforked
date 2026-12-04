@@ -57,7 +57,7 @@ abstract class GaugeWidget<D> : GBWidget<D> {
         val progress = metric.progress?.takeIf { it.isFinite() && it >= 0f }?.coerceIn(0f, 1f)
         (view as ComposeView).setContent {
             LightTheme {
-                LightBoardBlock(metric.copy(progress = progress), tappable = chartTab != null || beamScreen != null)
+                LightBoardBlock(metric.copy(progress = progress), tappable = true)
             }
         }
     }
@@ -76,8 +76,14 @@ abstract class GaugeWidget<D> : GBWidget<D> {
             }
             return
         }
-        val tab = chartTab ?: return
-        WidgetActions.openChart(view.context, config, this, tab, label, chartMode, timestamp)
+        // Every other stat gets Beam's general page instead of Gadgetbridge's stock charts.
+        WidgetActions.chooseDevice(view.context, config, this) { device ->
+            view.context.startActivity(
+                nodomain.freeyourgadget.gadgetbridge.activities.beam.BeamMetricActivity.intent(
+                    view.context, id, config.instance.instanceId, device, timestamp,
+                )
+            )
+        }
     }
 
     /** Legacy value adapter retained while individual data classes are cleaned up. */

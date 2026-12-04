@@ -6393,4 +6393,9 @@
     <string name="beam_board_slots_hint">Tap a line to change it. Only stats your device records are offered.</string>
     <string name="beam_board_choose">Choose a stat</string>
     <string name="beam_board_none_left">Every stat your device records is already on the board.</string>
+    <string name="beam_of_goal">of %s goal</string>
+    <string name="beam_stat_avg_s">%s avg</string>
+    <string name="beam_stat_high_s">%s high</string>
+    <string name="beam_stat_low_s">%s low</string>
+    <string name="beam_stat_days_s">%d days recorded</string>
 </resources>

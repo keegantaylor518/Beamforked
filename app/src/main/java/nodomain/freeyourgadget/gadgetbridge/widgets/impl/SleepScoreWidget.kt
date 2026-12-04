@@ -17,6 +17,7 @@ import org.slf4j.LoggerFactory
  * Latest sleep score for the day.
  */
 object SleepScoreWidget : GaugeWidget<SleepScoreWidget.Data>() {
+    override val beamScreen = nodomain.freeyourgadget.gadgetbridge.activities.beam.BeamSleepActivity::class.java
     private val LOG = LoggerFactory.getLogger(SleepScoreWidget::class.java)
 
     override val id = "sleepscore"
