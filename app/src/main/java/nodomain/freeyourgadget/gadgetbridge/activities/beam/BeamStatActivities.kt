@@ -15,7 +15,7 @@ import nodomain.freeyourgadget.gadgetbridge.ui.light.LightHeadline
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightLineChart
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightRule
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightStatRow
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightStateMessage
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamMessage
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightWeekBars
 
 private fun minutes(m: Int) = formatHm(m * 60L)
@@ -31,7 +31,7 @@ class BeamHeartRateActivity : BeamDayActivity<HeartData.Day>() {
     override fun Content(data: HeartData.Day) {
         val context = LocalContext.current
         if (data.points.isEmpty()) {
-            LightStateMessage(context.getString(R.string.beam_no_data_day))
+            BeamMessage(context.getString(R.string.beam_no_data_day))
             return
         }
         val start = dayStartOf(data.points.first().first)
@@ -104,7 +104,7 @@ class BeamBodyEnergyActivity : BeamDayActivity<EnergyData.Day>() {
     override fun Content(data: EnergyData.Day) {
         val context = LocalContext.current
         if (data.points.isEmpty()) {
-            LightStateMessage(context.getString(R.string.beam_no_data_day))
+            BeamMessage(context.getString(R.string.beam_no_data_day))
             return
         }
         val start = dayStartOf(data.points.first().first)
@@ -149,7 +149,7 @@ class BeamStressActivity : BeamDayActivity<StressDayData.Day>() {
     override fun Content(data: StressDayData.Day) {
         val context = LocalContext.current
         if (data.points.isEmpty()) {
-            LightStateMessage(context.getString(R.string.beam_no_data_day))
+            BeamMessage(context.getString(R.string.beam_no_data_day))
             return
         }
         val levelColors: List<Color> = listOf(

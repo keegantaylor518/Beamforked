@@ -1,38 +1,39 @@
-# Gadgetbridge Light
+# Beam
 
-This is a Light UI-focused Gadgetbridge distribution for LightOS devices. It
-keeps Gadgetbridge's device protocols and local data model while presenting a
-compact, monochrome interface designed for the Light Phone.
+Beam shows your watch's health data on the Light Phone III: sleep, heart rate, Body Battery,
+stress and workouts, in the Light Phone's own visual language. It's read-only, keeps
+everything on the phone and needs no account.
 
-The upstream Gadgetbridge project is hosted on
-[Codeberg](https://codeberg.org/Freeyourgadget/Gadgetbridge/). This fork is
-published at [github.com/jbriones95/GadgetbridgeLight](https://github.com/jbriones95/GadgetbridgeLight).
+Beam is built on [Gadgetbridge Light](https://github.com/jbriones95/GadgetbridgeLight), a
+LightOS-styled distribution of [Gadgetbridge](https://codeberg.org/Freeyourgadget/Gadgetbridge/).
+Gadgetbridge does the Bluetooth and device protocols; Beam strips the app down to a single
+board of stats and rebuilds every screen behind it.
 
-## Download
+## Install
 
-Download the signed APK from the [0.1.3 release](https://github.com/jbriones95/GadgetbridgeLight/releases/tag/0.1.3).
-Verify the published SHA-256 checksum before installing.
+Download the APK from the latest release and sideload it. Pair the watch in LightOS Bluetooth
+settings, then open Beam → Menu → Watch → Pair a watch.
 
-### LightOS pairing
+Beam has its own app ID (`io.github.keegantaylor518.beam`), so it installs next to Gadgetbridge
+or Gadgetbridge Light.
 
-On LightOS, Bluetooth pairing is controlled by the operating system. In
-Gadgetbridge, open **Devices → Pair device**, pair the watch in LightOS
-Bluetooth settings, then return to Gadgetbridge and select the bonded device.
+## Try it without a watch
+
+Debug builds have Menu → Load sample data, which adds a test watch with generated sleep,
+heart rate, stress, Body Battery and two weeks of workouts.
 
 ## Build
 
 ```text
-cmd /c gradlew.bat --no-daemon :app:assembleMainlineDebug
+./gradlew :app:assembleMainlineDebug
 ```
-
-Release builds are produced by GitHub Actions from an encrypted Android
-keystore. The keystore is never committed to this repository.
 
 ## License
 
-Gadgetbridge Light remains licensed under the [AGPLv3](LICENSE), subject to
-the upstream project's notices and the third-party licenses listed below.
+AGPL-3.0, like Gadgetbridge and Gadgetbridge Light. See [LICENSE](LICENSE) and the notices
+below.
 
+---
 
 Gadgetbridge
 ============

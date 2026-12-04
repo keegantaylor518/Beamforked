@@ -43,7 +43,18 @@ import nodomain.freeyourgadget.gadgetbridge.ui.light.LightHeadline
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightLineChart
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightRule
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightStatRow
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightStateMessage
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamMessage
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightBoardBlock
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightMetric
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightRouteMap
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightStatStrip
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTable
+import nodomain.freeyourgadget.gadgetbridge.activities.charts.IntervalChartUtils
+import nodomain.freeyourgadget.gadgetbridge.activities.workouts.charts.DefaultWorkoutCharts
+import nodomain.freeyourgadget.gadgetbridge.activities.workouts.entries.ActivitySummaryTableRowEntry
+import nodomain.freeyourgadget.gadgetbridge.model.workout.WorkoutChart
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.res.colorResource
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightText
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTextVariant
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTheme
@@ -90,8 +101,8 @@ abstract class BeamLoadActivity<T : Any> : AbstractGBActivity() {
                     BeamDetailScaffold(title(), onBack = { finish() }) {
                         val current = data
                         when {
-                            failed -> LightStateMessage(getString(R.string.beam_load_error))
-                            current == null -> LightStateMessage(getString(R.string.beam_loading))
+                            failed -> BeamMessage(getString(R.string.beam_load_error))
+                            current == null -> BeamMessage(getString(R.string.beam_loading))
                             else -> Content(current)
                         }
                     }
@@ -158,7 +169,7 @@ class BeamWorkoutsActivity : BeamLoadActivity<BeamWorkoutsActivity.Data>() {
     @Composable
     override fun Content(data: Data) {
         if (data.rows.isEmpty()) {
-            LightStateMessage(getString(R.string.beam_no_workouts))
+            BeamMessage(getString(R.string.beam_no_workouts))
             return
         }
         LightHeadline(formatHm(data.weekSeconds), resources.getQuantityString(R.plurals.beam_workouts_this_week, data.weekCount, data.weekCount))
@@ -176,38 +187,47 @@ class BeamWorkoutsActivity : BeamLoadActivity<BeamWorkoutsActivity.Data>() {
             append(whenLabel(this@BeamWorkoutsActivity, row.start))
             if (row.distanceMeters > 0) append(" · ").append(WorkoutValueFormatter().formatTileValue(row.distanceMeters, ActivitySummaryEntries.UNIT_METERS))
         }
-        Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = beamInset()).padding(vertical = 12.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    LightText(row.kind.getLabel(this@BeamWorkoutsActivity), LightTextVariant.Copy, Modifier.weight(1f))
-                    LightText(formatHm(row.seconds), LightTextVariant.Copy)
-                    LightText("  ›", LightTextVariant.Copy, secondary = true)
-                }
-                LightText(detail, LightTextVariant.Detail, secondary = true)
-            }
-            LightRule()
+        Box(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+            LightBoardBlock(LightMetric(label = row.kind.getLabel(this@BeamWorkoutsActivity), value = formatHm(row.seconds), detail = detail))
         }
     }
 }
 
 // ---------------------------------------------------------------------------------------------
 
-/** One workout: duration, heart rate through it, then every figure the watch recorded, grouped. */
+/**
+ * One workout. What the watch recorded for this kind of activity comes first: the route and
+ * distance figures for GPS workouts, sets with reps and weight for strength. Then each recorded
+ * stream as a chart, laps and other tables, and every remaining figure, grouped.
+ */
 class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
     data class Group(val title: String, val rows: List<Pair<String, String>>)
+    data class Table(val title: String, val header: List<String>, val rows: List<List<String>>)
+    data class Exercise(val name: String, val sets: List<List<String>>)
+    data class Strength(val exercises: List<Exercise>, val totals: List<Pair<String, String>>)
+    data class ChartBlock(
+        val title: String,
+        val points: List<Pair<Long, Float>>,
+        val min: Float,
+        val max: Float,
+        val yLabels: Pair<String, String>,
+        val average: String?,
+        /** (label, time, bpm floor) per zone, highest first; only on the heart rate chart. */
+        val zones: List<Triple<String, String, Int>>?,
+    )
     data class Data(
         val kind: ActivityKind,
         val start: Date,
         val end: Date,
-        val hr: List<Pair<Long, Float>>,
-        val hrAvg: Int,
-        val hrMax: Int,
+        val hero: List<Pair<String, String>>,
+        val route: List<Pair<Double, Double>>,
+        val strength: Strength?,
+        val charts: List<ChartBlock>,
+        val tables: List<Table>,
         val groups: List<Group>,
     )
 
-    private var titleText = ""
-
-    override fun title() = titleText.ifEmpty { getString(R.string.beam_board_workouts) }
+    override fun title() = getString(R.string.beam_board_workouts)
 
     override fun load(): Data {
         val id = intent.getLongExtra(EXTRA_ID, -1)
@@ -216,14 +236,125 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
             val identifier = summary.device.identifier
             val device = GBApplication.app().deviceManager.devices.first { it.address.equals(identifier, ignoreCase = true) }
             val kind = ActivityKind.fromCode(summary.activityKind)
+            val stored = runCatching { ActivitySummaryData.fromJson(summary.summaryData) }.getOrNull()
 
-            val summaryData = runCatching {
-                device.deviceCoordinator.getActivitySummaryParser(device, this).parseWorkout(summary, true).data
-            }.getOrElse { ActivitySummaryData.fromJson(summary.summaryData) ?: ActivitySummaryData() }
+            val parsed = runCatching {
+                device.deviceCoordinator.getActivitySummaryParser(device, this).parseWorkout(summary, true)
+            }.getOrNull()
+            val data = parsed?.data ?: stored ?: ActivitySummaryData()
+            // Keep anything stored that a re-parse doesn't reproduce (e.g. tables written at import).
+            stored?.keys?.filterNot { data.has(it) }?.forEach { data.add(it, stored.get(it)) }
+
+            var workoutCharts: List<WorkoutChart> = parsed?.charts ?: emptyList()
+            var route = emptyList<Pair<Double, Double>>()
+            runCatching {
+                val track = device.deviceCoordinator.getActivityTrackProvider(device, this)?.getActivityTrack(summary)
+                val points = track?.allPoints
+                if (track != null && !points.isNullOrEmpty()) {
+                    route = points.mapNotNull { it.location }
+                        .filter { it.latitude != 0.0 || it.longitude != 0.0 }
+                        .map { it.latitude to it.longitude }
+                    if (workoutCharts.isEmpty()) {
+                        IntervalChartUtils.addToSummaryData(
+                            this, data, IntervalChartUtils.deriveIntervals(track.segments, track.segmentInfos)
+                        )
+                        workoutCharts = DefaultWorkoutCharts.buildDefaultCharts(this, points, kind, data, device)
+                    }
+                }
+            }.onFailure { LOG.warn("No track for workout {}", id, it) }
 
             val formatter = WorkoutValueFormatter(kind)
-            val groups = ActivitySummaryGroup.buildGroupedList(summaryData).mapNotNull { (groupKey, entries) ->
+            val heroKeys = mutableSetOf<String>()
+            fun stat(key: String, label: Int): Pair<String, String>? {
+                val e = data.get(key) as? ActivitySummarySimpleEntry ?: return null
+                val v = e.value ?: return null
+                if (v is Number && v.toDouble() == 0.0) return null
+                heroKeys += key
+                return getString(label) to formatter.formatTileValue(v, e.unit)
+            }
+
+            val tables = ArrayList<Table>()
+            var strength: Strength? = null
+            data.keys.map { it to data.get(it) }
+                .filter { it.second is ActivitySummaryTableRowEntry }
+                .groupBy { (it.second as ActivitySummaryTableRowEntry).group ?: "" }
+                .forEach { (group, entries) ->
+                    val rowsEntries = entries.map { it.second as ActivitySummaryTableRowEntry }
+                    val header = rowsEntries.firstOrNull { it.isHeader }?.columns
+                        ?.map { formatter.getStringResourceByName(it.value()?.toString() ?: "") } ?: emptyList()
+                    val headerKeys = rowsEntries.firstOrNull { it.isHeader }?.columns?.map { it.value()?.toString() ?: "" } ?: emptyList()
+                    val body = rowsEntries.filterNot { it.isHeader }
+                    if (group == ActivitySummaryEntries.SETS) {
+                        strength = strengthOf(headerKeys, body, formatter)
+                    } else {
+                        tables += Table(
+                            formatter.getStringResourceByName(group),
+                            header,
+                            body.map { r -> r.columns.map { c -> if (c.value() == null) "–" else c.format(formatter) } },
+                        )
+                    }
+                }
+
+            val hero = when {
+                strength != null -> strength!!.totals
+                data.hasGps() || data.has(ActivitySummaryEntries.DISTANCE_METERS) -> listOfNotNull(
+                    stat(ActivitySummaryEntries.DISTANCE_METERS, R.string.beam_distance),
+                    if (ActivityKind.isPaceActivity(kind)) stat(ActivitySummaryEntries.PACE_AVG_SECONDS_KM, R.string.beam_pace)
+                    else stat(ActivitySummaryEntries.SPEED_AVG, R.string.beam_speed),
+                    stat(ActivitySummaryEntries.TOTAL_ASCENT, R.string.beam_ascent)
+                        ?: stat(ActivitySummaryEntries.CALORIES_BURNT, R.string.beam_calories),
+                )
+                else -> listOfNotNull(
+                    stat(ActivitySummaryEntries.CALORIES_BURNT, R.string.beam_calories),
+                    stat(ActivitySummaryEntries.HR_AVG, R.string.beam_avg_hr),
+                    stat(ActivitySummaryEntries.HR_MAX, R.string.beam_max_hr),
+                )
+            }
+
+            val zoneNames = (1..5).map { getString(R.string.beam_zone, it) }
+            val charts = workoutCharts.mapNotNull { c ->
+                val pts = c.series.points.filter { it.y.isFinite() }.map { it.x.toLong() to it.y.toFloat() }
+                if (pts.size < 2) return@mapNotNull null
+                val lo = c.minimum?.toFloat() ?: pts.minOf { it.second }
+                val hi = c.maximum?.toFloat() ?: pts.maxOf { it.second }
+                fun label(v: Float) = c.labeler?.invoke(v.toDouble())
+                    ?: (Math.round(v).toString() + (c.unitString?.let { " $it" } ?: ""))
+                val zones = c.secondsInZone?.let { secs ->
+                    (5 downTo 1).filter { it < secs.size }.map { z ->
+                        Triple(zoneNames[z - 1], formatHm(secs[z].toLong()), z)
+                    }
+                }
+                ChartBlock(
+                    c.title, pts, lo, if (hi > lo) hi else lo + 1f,
+                    label(lo) to label(hi),
+                    label(pts.map { it.second }.average().toFloat()),
+                    zones,
+                )
+            }
+
+            // No streams from the watch's file: fall back to heart rate from the day's samples.
+            val allCharts = if (charts.isNotEmpty()) charts else {
+                @Suppress("UNCHECKED_CAST")
+                val samples = (device.deviceCoordinator.getSampleProvider(device, db.daoSession)
+                    ?.getAllActivitySamples((summary.startTime.time / 1000).toInt(), (summary.endTime.time / 1000).toInt())
+                    ?: emptyList()) as List<ActivitySample>
+                val utils = HeartRateUtils.getInstance()
+                val hr = samples.filter { utils.isValidHeartRateValue(it.heartRate) }
+                    .map { (it.timestamp - summary.startTime.time / 1000) to it.heartRate.toFloat() }
+                if (hr.size < 2) emptyList() else {
+                    val hi = hr.maxOf { it.second } + 10f
+                    listOf(ChartBlock(
+                        getString(R.string.beam_heart_rate), hr, 40f, hi,
+                        "40" to "${hi.toInt()}",
+                        getString(R.string.beam_bpm, hr.map { it.second }.average().toInt()),
+                        null,
+                    ))
+                }
+            }
+
+            val groups = ActivitySummaryGroup.buildGroupedList(data).mapNotNull { (groupKey, entries) ->
                 val rows = entries.mapNotNull { (key, entry) ->
+                    if (key in heroKeys) return@mapNotNull null
                     val simple = entry as? ActivitySummarySimpleEntry ?: return@mapNotNull null
                     val value = simple.value ?: return@mapNotNull null
                     formatter.getStringResourceByName(key) to formatter.formatTileValue(value, simple.unit)
@@ -231,20 +362,52 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
                 if (rows.isEmpty()) null else Group(formatter.getStringResourceByName(groupKey), rows)
             }
 
-            @Suppress("UNCHECKED_CAST")
-            val samples = (device.deviceCoordinator.getSampleProvider(device, db.daoSession)
-                ?.getAllActivitySamples((summary.startTime.time / 1000).toInt(), (summary.endTime.time / 1000).toInt())
-                ?: emptyList()) as List<ActivitySample>
-            val utils = HeartRateUtils.getInstance()
-            val hr = samples.filter { utils.isValidHeartRateValue(it.heartRate) }
-            Data(
-                kind, summary.startTime, summary.endTime,
-                hr.map { it.timestamp.toLong() to it.heartRate.toFloat() },
-                if (hr.isEmpty()) 0 else hr.map { it.heartRate }.average().toInt(),
-                hr.maxOfOrNull { it.heartRate } ?: 0,
-                groups,
-            )
+            Data(kind, summary.startTime, summary.endTime, hero, route, strength, allCharts, tables, groups)
         }
+    }
+
+    /** Groups sets by exercise and totals sets, reps and volume (reps × weight). */
+    private fun strengthOf(
+        headerKeys: List<String>,
+        rows: List<ActivitySummaryTableRowEntry>,
+        formatter: WorkoutValueFormatter,
+    ): Strength {
+        val iSet = headerKeys.indexOf("set")
+        val iCat = headerKeys.indexOf("category")
+        val iReps = headerKeys.indexOf("workout_set_reps")
+        val iWeight = headerKeys.indexOf("menuitem_weight")
+        val iTime = headerKeys.indexOf("activity_detail_duration_label")
+        var totalReps = 0
+        var volume = 0.0
+        var weightUnit: String? = null
+        val byExercise = LinkedHashMap<String, MutableList<List<String>>>()
+        rows.forEachIndexed { n, r ->
+            val cols = r.columns
+            val name = cols.getOrNull(iCat)?.value()?.toString()?.takeIf { it.isNotBlank() }
+                ?: getString(R.string.beam_exercise)
+            val reps = cols.getOrNull(iReps)?.value()?.toString()?.toIntOrNull()
+            val weightCell = cols.getOrNull(iWeight)
+            val weight = (weightCell?.value() as? Number)?.toDouble()
+            if (reps != null) totalReps += reps
+            if (reps != null && weight != null) {
+                volume += reps * weight
+                weightUnit = weightUnit ?: weightCell.unit()
+            }
+            val load = when {
+                reps != null && weight != null && weight > 0 -> "$reps × ${weightCell.format(formatter)}"
+                reps != null -> getString(R.string.beam_reps, reps)
+                else -> "–"
+            }
+            val setNo = cols.getOrNull(iSet)?.value()?.let { (it as? Number)?.toInt()?.toString() ?: it.toString() } ?: "${n + 1}"
+            val time = cols.getOrNull(iTime)?.takeIf { it.value() != null }?.format(formatter) ?: ""
+            byExercise.getOrPut(name) { ArrayList() }.add(listOf(setNo, load, time))
+        }
+        val totals = listOfNotNull(
+            getString(R.string.beam_sets) to rows.size.toString(),
+            if (totalReps > 0) getString(R.string.beam_reps_label) to totalReps.toString() else null,
+            if (volume > 0) getString(R.string.beam_volume) to formatter.formatValue(volume, weightUnit ?: ActivitySummaryEntries.UNIT_KG) else null,
+        )
+        return Strength(byExercise.map { (k, v) -> Exercise(k, v) }, totals)
     }
 
     @Composable
@@ -254,22 +417,50 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
             formatHm((data.end.time - data.start.time) / 1000),
             "${data.kind.getLabel(this)} · ${whenLabel(this, data.start)}–$end",
         )
-        if (data.hr.size > 1) {
-            LightGroupLabel(getString(R.string.beam_heart_rate))
-            LightLineChart(
-                points = data.hr,
-                from = data.start.time / 1000,
-                to = data.end.time / 1000,
-                min = 40f,
-                max = (data.hrMax + 10).toFloat(),
-                axisLabels = emptyList(),
-                guide = data.hrAvg.toFloat(),
-                maxGap = 5 * 60,
-                yLabels = "40" to "${data.hrMax + 10}",
-            )
-            LightStatRow(getString(R.string.beam_average), getString(R.string.beam_bpm, data.hrAvg))
-            LightStatRow(getString(R.string.beam_highest), getString(R.string.beam_bpm, data.hrMax))
+        LightStatStrip(data.hero)
+
+        // What this kind of workout is about, first.
+        if (data.route.size > 1) {
+            LightRouteMap(data.route, Modifier.padding(top = 8.dp))
         }
+        data.strength?.let { s ->
+            s.exercises.forEach { ex ->
+                LightGroupLabel(ex.name)
+                LightTable(
+                    listOf(getString(R.string.beam_set), getString(R.string.beam_load), getString(R.string.beam_time)),
+                    ex.sets,
+                )
+            }
+        }
+
+        val zoneColors = listOf(
+            R.color.hr_zone_warm_up_color, R.color.hr_zone_easy_color, R.color.hr_zone_aerobic_color,
+            R.color.hr_zone_threshold_color, R.color.hr_zone_maximum_color,
+        )
+        for (chart in data.charts) {
+            LightGroupLabel(chart.title)
+            LightLineChart(
+                points = chart.points,
+                from = 0,
+                to = (data.end.time - data.start.time) / 1000,
+                min = chart.min,
+                max = chart.max,
+                axisLabels = emptyList(),
+                maxGap = 120,
+                yLabels = chart.yLabels,
+                yLabelWidth = 64.dp,
+            )
+            chart.average?.let { LightStatRow(getString(R.string.beam_average), it) }
+            chart.zones?.forEach { (name, time, z) ->
+                LightStatRow(name, time, swatch = colorResource(zoneColors[z - 1]))
+            }
+        }
+
+        for (table in data.tables) {
+            LightGroupLabel(table.title)
+            LightTable(table.header, table.rows)
+        }
+
         for (group in data.groups) {
             LightGroupLabel(group.title)
             group.rows.forEach { (label, value) -> LightStatRow(label, value) }

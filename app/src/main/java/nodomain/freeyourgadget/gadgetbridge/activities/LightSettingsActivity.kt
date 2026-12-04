@@ -1,5 +1,18 @@
 package nodomain.freeyourgadget.gadgetbridge.activities
 
+import androidx.compose.ui.text.input.KeyboardType
+import nodomain.freeyourgadget.gadgetbridge.BuildConfig
+import nodomain.freeyourgadget.gadgetbridge.model.ActivityUser
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightGroupLabel
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightHeadline
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightRule
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightStatRow
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightText
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTextInput
+import nodomain.freeyourgadget.gadgetbridge.ui.light.beamInset
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+
 import android.content.Intent
 import android.os.Bundle
 import android.app.Activity
@@ -21,7 +34,6 @@ import nodomain.freeyourgadget.gadgetbridge.util.PermissionsUtils
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightRow
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightSwitchRow
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightScrollContainer
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightText
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTextVariant
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTheme
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBar
@@ -50,9 +62,12 @@ class LightSettingsActivity : AbstractGBActivity() {
                     Destination.Home -> SettingsHome(
                         onBack = { finish() },
                         onUnits = { destination = Destination.Units },
-                        onNotifications = { destination = Destination.Notifications },
+                        onProfile = { destination = Destination.Profile },
+                        onAbout = { destination = Destination.About },
                         onLegacy = ::openLegacy,
                     )
+                    Destination.Profile -> ProfileSettings(onBack = { destination = Destination.Home })
+                    Destination.About -> AboutBeam(onBack = { destination = Destination.Home })
                     Destination.Units -> UnitsSettings(
                         onBack = { destination = Destination.Home },
                     )
@@ -87,25 +102,103 @@ class LightSettingsActivity : AbstractGBActivity() {
         })
     }
 
-    private enum class Destination { Home, Units, Notifications }
+    private enum class Destination { Home, Units, Notifications, Profile, About }
 }
 
+/**
+ * Beam's settings: only what changes what the board shows. Gadgetbridge's notification,
+ * interface and integration settings are left out on purpose.
+ */
 @Composable
 private fun SettingsHome(
     onBack: () -> Unit,
     onUnits: () -> Unit,
-    onNotifications: () -> Unit,
+    onProfile: () -> Unit,
+    onAbout: () -> Unit,
     onLegacy: (String) -> Unit,
 ) {
     val context = LocalContext.current
     SettingsScaffold(context.getString(R.string.action_settings), onBack) {
+        LightGroupLabel(context.getString(R.string.beam_settings_you))
+        LightRow(context.getString(R.string.beam_profile), context.getString(R.string.beam_profile_detail), onClick = onProfile)
         LightRow(context.getString(R.string.pref_title_unit_system), context.getString(R.string.light_settings_units_summary), onClick = onUnits)
-        LightRow(context.getString(R.string.pref_header_datetime), onClick = { onLegacy("pref_key_datetime") })
-        LightRow(context.getString(R.string.beam_menu_edit_board), onClick = {
+        LightGroupLabel(context.getString(R.string.beam_board))
+        LightRow(context.getString(R.string.beam_menu_edit_board), context.getString(R.string.beam_menu_edit_board_detail), onClick = {
             context.startActivity(Intent(context, DashboardPreferencesActivity::class.java))
         })
-        LightRow(context.getString(R.string.light_settings_more), context.getString(R.string.light_settings_more_summary), onClick = {
-            onLegacy("pref_screen_user_interface")
+        LightGroupLabel(context.getString(R.string.beam_settings_data))
+        LightRow(context.getString(R.string.beam_data), context.getString(R.string.beam_data_detail), onClick = {
+            context.startActivity(Intent(context, DataManagementActivity::class.java))
+        })
+        LightRow(context.getString(R.string.pref_header_datetime), onClick = { onLegacy("pref_key_datetime") })
+        LightGroupLabel(context.getString(R.string.app_name))
+        LightRow(context.getString(R.string.beam_about), onClick = onAbout)
+    }
+}
+
+/** Age, height, weight and sleep goal: what heart-rate zones, calories and goals are based on. */
+@Composable
+private fun ProfileSettings(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val prefs = GBApplication.getPrefs().preferences
+    fun read(key: String, default: String) = runCatching { prefs.getString(key, default) }.getOrNull()
+        ?: runCatching { prefs.getInt(key, default.toInt()).toString() }.getOrDefault(default)
+    var birth by remember { mutableStateOf(read(ActivityUser.PREF_USER_DATE_OF_BIRTH, "")) }
+    var height by remember { mutableStateOf(read(ActivityUser.PREF_USER_HEIGHT_CM, "")) }
+    var weight by remember { mutableStateOf(read(ActivityUser.PREF_USER_WEIGHT_KG, "")) }
+    var sleep by remember { mutableStateOf(read(ActivityUser.PREF_USER_SLEEP_DURATION_MINUTES, "480")) }
+    fun save(key: String, value: String, valid: Boolean) {
+        if (valid) prefs.edit().remove(key).putString(key, value).apply()
+    }
+    SettingsScaffold(context.getString(R.string.beam_profile), onBack) {
+        LightText(
+            context.getString(R.string.beam_profile_why),
+            LightTextVariant.Detail,
+            Modifier.padding(horizontal = beamInset()).padding(top = 12.dp),
+            secondary = true,
+        )
+        LightGroupLabel(context.getString(R.string.beam_birth_date))
+        LightTextInput(birth, {
+            birth = it
+            save(ActivityUser.PREF_USER_DATE_OF_BIRTH, it, runCatching { java.time.LocalDate.parse(it) }.isSuccess)
+        }, "YYYY-MM-DD")
+        LightRule()
+        LightGroupLabel(context.getString(R.string.beam_height_cm))
+        LightTextInput(height, {
+            height = it
+            save(ActivityUser.PREF_USER_HEIGHT_CM, it, it.toIntOrNull()?.let { v -> v in 50..250 } == true)
+        }, "175", keyboardType = KeyboardType.Number)
+        LightRule()
+        LightGroupLabel(context.getString(R.string.beam_weight_kg))
+        LightTextInput(weight, {
+            weight = it
+            save(ActivityUser.PREF_USER_WEIGHT_KG, it, it.toIntOrNull()?.let { v -> v in 20..300 } == true)
+        }, "70", keyboardType = KeyboardType.Number)
+        LightRule()
+        LightGroupLabel(context.getString(R.string.beam_sleep_goal_min))
+        LightTextInput(sleep, {
+            sleep = it
+            save(ActivityUser.PREF_USER_SLEEP_DURATION_MINUTES, it, it.toIntOrNull()?.let { v -> v in 60..900 } == true)
+        }, "480", keyboardType = KeyboardType.Number)
+        LightRule()
+    }
+}
+
+@Composable
+private fun AboutBeam(onBack: () -> Unit) {
+    val context = LocalContext.current
+    SettingsScaffold(context.getString(R.string.beam_about), onBack) {
+        LightHeadline(context.getString(R.string.app_name), "${context.getString(R.string.beam_version)} ${BuildConfig.VERSION_NAME}")
+        LightText(
+            context.getString(R.string.beam_about_text),
+            LightTextVariant.Copy,
+            Modifier.padding(horizontal = beamInset()).padding(vertical = 8.dp),
+        )
+        LightGroupLabel(context.getString(R.string.beam_built_on))
+        LightStatRow("Gadgetbridge", "AGPL-3.0")
+        LightStatRow("Gadgetbridge Light", "AGPL-3.0")
+        LightRow(context.getString(R.string.beam_source), "github.com/keegantaylor518/beamforked", onClick = {
+            context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/keegantaylor518/beamforked")))
         })
     }
 }

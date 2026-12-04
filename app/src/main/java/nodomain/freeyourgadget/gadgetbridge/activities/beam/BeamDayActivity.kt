@@ -20,7 +20,7 @@ import nodomain.freeyourgadget.gadgetbridge.activities.AbstractGBActivity
 import nodomain.freeyourgadget.gadgetbridge.impl.GBDevice
 import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamDetailScaffold
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightDateStepper
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightStateMessage
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamMessage
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTheme
 import nodomain.freeyourgadget.gadgetbridge.util.kotlin.getParcelableCompat
 import org.slf4j.LoggerFactory
@@ -111,8 +111,8 @@ abstract class BeamDayActivity<T : Any> : AbstractGBActivity() {
                     ) {
                         val current = data
                         when {
-                            error -> LightStateMessage(getString(R.string.beam_load_error))
-                            current == null -> LightStateMessage(getString(R.string.beam_loading))
+                            error -> BeamMessage(getString(R.string.beam_load_error))
+                            current == null -> BeamMessage(getString(R.string.beam_loading))
                             else -> Content(current)
                         }
                     }

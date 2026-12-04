@@ -276,6 +276,9 @@ public class DevicesFragment extends Fragment implements HeaderShadePage {
     }
 
     private void showFabIfNecessary() {
+        // Beam: "Pair a watch" is a row at the end of the list.
+        fab.setVisibility(View.GONE);
+        if (true) return;
         if (GBApplication.getPrefs().getBoolean("display_add_device_fab", true)) {
             fab.setVisibility(View.VISIBLE);
         } else {

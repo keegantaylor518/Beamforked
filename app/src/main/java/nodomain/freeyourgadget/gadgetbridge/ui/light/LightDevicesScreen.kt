@@ -50,19 +50,20 @@ fun LightDevicesScreen(
     onFindTarget: (String) -> Unit = {},
     onFindStop: () -> Unit = {},
 ) {
-    if (devices.isEmpty()) {
-        LightEmptyState(
-            title = stringResource(R.string.light_devices_no_devices),
-            message = stringResource(R.string.light_devices_connect_hint),
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val pair = {
+        context.startActivity(
+            android.content.Intent(context, nodomain.freeyourgadget.gadgetbridge.activities.discovery.DiscoveryActivityV2::class.java)
         )
-        return
     }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    // Beam: one column of ruled blocks, same as the board. Each watch is a header block
+    // followed by its actions as rows; pairing is the last row instead of a floating button.
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+        if (devices.isEmpty()) {
+            item {
+                BeamMessage(stringResource(R.string.light_devices_connect_hint))
+            }
+        }
         items(devices, key = { it.address }) { device ->
             LightDeviceRow(
                 device,
@@ -70,6 +71,10 @@ fun LightDevicesScreen(
                 onMenuClick = { onDeviceMenu(device.address) },
                 onQuickAction = { actionId -> onQuickAction(device.address, actionId) },
             )
+        }
+        item {
+            LightGroupLabel(stringResource(R.string.beam_watch_add))
+            LightRow(stringResource(R.string.beam_pair_watch), stringResource(R.string.beam_pair_watch_detail), onClick = pair)
         }
     }
     val selectedDevice = devices.firstOrNull { it.address == menuAddress }
@@ -172,71 +177,26 @@ private fun LightDeviceRow(
     onMenuClick: () -> Unit,
     onQuickAction: (String) -> Unit,
 ) {
-    val moreDescription = stringResource(R.string.light_action_more)
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Row(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable(onClick = onClick)
-                    .semantics {
-                        role = Role.Button
-                        stateDescription = device.state
-                    },
-            ) {
-                LightText(device.name, LightTextVariant.Heading)
-                LightText(
-                    text = device.state,
-                    variant = LightTextVariant.Detail,
-                    secondary = !device.connected,
-                )
-                if (device.battery != null) {
-                    LightText(device.battery, LightTextVariant.Detail, secondary = true)
-                }
+    val status = listOfNotNull(device.state, device.battery?.let { stringResource(R.string.beam_battery, it) })
+        .joinToString(" · ")
+    Column(
+        Modifier.fillMaxWidth()
+            .clickable(onClick = onClick)
+            .semantics {
+                role = Role.Button
+                stateDescription = device.state
             }
-            Spacer(Modifier.width(8.dp))
-            LightText(
-                text = stringResource(R.string.light_action_more),
-                variant = LightTextVariant.Button,
-                modifier = Modifier
-                    .padding(8.dp)
-                    .widthIn(min = 48.dp)
-                    .heightIn(min = 48.dp)
-                    .clickable(onClick = onMenuClick)
-                    .semantics {
-                        role = Role.Button
-                        contentDescription = moreDescription
-                    },
-            )
-        }
-        if (device.quickActions.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                device.quickActions.forEach { action ->
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .clickable { onQuickAction(action.id) }
-                            .semantics {
-                                role = Role.Button
-                                contentDescription = action.description
-                            },
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                    ) {
-                        androidx.compose.foundation.Image(
-                            painter = painterResource(action.iconRes),
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                            colorFilter = ColorFilter.tint(LightThemeTokens.colors.content),
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        LightText(action.label, LightTextVariant.Button, maxLines = 1)
-                    }
-                }
-            }
-        }
+            .padding(horizontal = beamInset())
+            .padding(top = 16.dp, bottom = 14.dp),
+    ) {
+        LightText(device.name, LightTextVariant.Heading, maxLines = 1)
+        LightText(status, LightTextVariant.Detail, secondary = !device.connected)
     }
+    LightRule()
+    device.quickActions.forEach { action ->
+        LightRow(action.label, onClick = { onQuickAction(action.id) })
+    }
+    LightRow(stringResource(R.string.beam_watch_more), stringResource(R.string.beam_watch_more_detail), onClick = onMenuClick)
 }
 
 @Composable

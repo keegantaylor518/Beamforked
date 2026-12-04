@@ -207,3 +207,74 @@ fun LightHeadline(value: String, caption: String?) {
         if (caption != null) LightText(caption, LightTextVariant.Detail, secondary = true)
     }
 }
+
+/**
+ * Beam's fixed sizes, so every screen draws charts and spacing the same way.
+ */
+object BeamSizes {
+    /** Any chart across a day or a workout. */
+    val chart = 120.dp
+    /** Seven-day comparison bars under a chart. */
+    val week = 72.dp
+    /** A workout's route. */
+    val route = 220.dp
+}
+
+/** A message in place of content, aligned with everything else on the grid. */
+@Composable
+fun BeamMessage(text: String) {
+    LightText(
+        text,
+        LightTextVariant.Copy,
+        Modifier.fillMaxWidth().padding(horizontal = beamInset()).padding(vertical = 20.dp),
+        secondary = true,
+    )
+}
+
+/** Up to three headline figures side by side, each with its label under it. */
+@Composable
+fun LightStatStrip(stats: List<Pair<String, String>>, modifier: Modifier = Modifier) {
+    if (stats.isEmpty()) return
+    Row(modifier.fillMaxWidth().padding(horizontal = beamInset()).padding(vertical = 10.dp)) {
+        stats.take(3).forEach { (label, value) ->
+            Column(Modifier.weight(1f)) {
+                LightText(value, LightTextVariant.Copy, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                LightText(label, LightTextVariant.Detail, secondary = true, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+/**
+ * A plain table: gray header, figures in rows, thin rules. Every Beam table uses Detail type so
+ * five columns still fit the Light Phone's width.
+ */
+@Composable
+fun LightTable(header: List<String>, rows: List<List<String>>, modifier: Modifier = Modifier) {
+    if (rows.isEmpty()) return
+    val columns = maxOf(header.size, rows.maxOf { it.size })
+    Column(modifier.fillMaxWidth().padding(horizontal = beamInset())) {
+        if (header.isNotEmpty()) {
+            TableLine(header, columns, secondary = true)
+            Box(Modifier.fillMaxWidth().height(1.dp).background(LightThemeTokens.colors.contentSecondary.copy(alpha = 0.35f)))
+        }
+        rows.forEach { TableLine(it, columns, secondary = false) }
+    }
+}
+
+@Composable
+private fun TableLine(cells: List<String>, columns: Int, secondary: Boolean) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        for (i in 0 until columns) {
+            LightText(
+                cells.getOrElse(i) { "" },
+                LightTextVariant.Detail,
+                Modifier.weight(if (i == 0) 0.7f else 1f),
+                secondary = secondary,
+                textAlign = if (i == 0) TextAlign.Start else TextAlign.End,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}

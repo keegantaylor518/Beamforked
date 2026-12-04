@@ -201,8 +201,9 @@ fun LightRow(
             LightTextVariant.Detail,
             Modifier.widthIn(max = 96.dp),
             textAlign = TextAlign.End,
-        )
+        ) else if (clickHandler != null) LightText("›", LightTextVariant.Button, secondary = true)
     }
+    LightRule()
 }
 
 /** LightOS-style line-and-dot switch for settings rows, with native switch semantics. */

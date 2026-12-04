@@ -2,6 +2,16 @@
 
 <!-- For contributors: do not modify this file - the project maintainers will update it as needed -->
 
+#### Beam 0.9.0
+First Beam release: a read-only health app for the Light Phone, built on Gadgetbridge Light.
+* One screen, the board: Sleep, Heart rate, Body Battery, Stress and Workouts, with a single Menu for sync, the watch, the board and settings.
+* Light-style detail screens for every board stat: sleep hypnogram and stages, heart rate with zones, Body Battery curve, stress by level, each with the last 7 days.
+* Workouts: 30-day list; each workout leads with what matters for its type (GPS route and distance figures, or sets with reps and weight), then every recorded stream as a chart, laps, and all other figures.
+* Light chart palette: monochrome by default, muted color only for sleep stages, heart-rate zones and stress levels. Akkurat type when LightOS provides it.
+* Asks for Bluetooth only. Notification, call, SMS, contact, calendar and background-location requests are gone.
+* Redesigned Watch page and Settings (profile, units, board, export, about).
+* Own app ID, so it installs next to Gadgetbridge and Gadgetbridge Light.
+
 #### Gadgetbridge Light 0.1.3
 * Global and per-device notification settings use Light-native screens while retaining their existing preferences and device-specific patterns.
 * Dashboard widgets use flat Light surfaces, accessible Light switches, monochrome activity timelines, and clearer metric summaries.

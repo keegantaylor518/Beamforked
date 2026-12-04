@@ -13,6 +13,10 @@ import nodomain.freeyourgadget.gadgetbridge.entities.BaseActivitySummaryDao
 import nodomain.freeyourgadget.gadgetbridge.impl.GBDevice
 import nodomain.freeyourgadget.gadgetbridge.model.ActivityKind
 import nodomain.freeyourgadget.gadgetbridge.model.DeviceType
+import nodomain.freeyourgadget.gadgetbridge.model.ActivitySummaryData
+import nodomain.freeyourgadget.gadgetbridge.model.ActivitySummaryEntries
+import nodomain.freeyourgadget.gadgetbridge.activities.workouts.entries.ActivitySummaryTableBuilder
+import nodomain.freeyourgadget.gadgetbridge.activities.workouts.entries.ActivitySummaryValue
 import org.slf4j.LoggerFactory
 import java.util.Date
 import java.util.concurrent.TimeUnit
@@ -41,6 +45,35 @@ object BeamSampleData {
         Plan(11, 7, 30, ActivityKind.WALKING),
         Plan(12, 17, 60, ActivityKind.CYCLING),
     )
+
+    /** A logged lifting session the way Garmin's parser stores it: one table row per set. */
+    private fun strengthSets(seed: Int): ActivitySummaryData {
+        val data = ActivitySummaryData()
+        val table = ActivitySummaryTableBuilder(
+            ActivitySummaryEntries.SETS, "sets_header",
+            listOf("set", "category", "workout_set_reps", "menuitem_weight", "activity_detail_duration_label"),
+        )
+        val plan = listOf(
+            Triple("Bench press", 8, 60.0 + seed),
+            Triple("Squat", 5, 90.0 + seed),
+            Triple("Bent-over row", 10, 50.0),
+        )
+        var n = 1
+        for ((name, reps, kg) in plan) {
+            repeat(3) {
+                table.addRow("set_$n", listOf(
+                    ActivitySummaryValue(n, ActivitySummaryEntries.UNIT_NONE),
+                    ActivitySummaryValue(name, ActivitySummaryEntries.UNIT_NONE),
+                    ActivitySummaryValue((reps - it).toString()),
+                    ActivitySummaryValue(kg, ActivitySummaryEntries.UNIT_KG),
+                    ActivitySummaryValue(40L + 5 * it, ActivitySummaryEntries.UNIT_SECONDS),
+                ))
+                n++
+            }
+        }
+        table.addToSummaryData(data)
+        return data
+    }
 
     @JvmStatic
     fun load(context: Context) {
@@ -81,6 +114,7 @@ object BeamSampleData {
                         activityKind = plan.kind.code
                         deviceId = device.id!!
                         userId = user.id!!
+                        if (plan.kind == ActivityKind.STRENGTH_TRAINING) summaryData = strengthSets(plan.daysAgo).toJson()
                     })
                 }
             }

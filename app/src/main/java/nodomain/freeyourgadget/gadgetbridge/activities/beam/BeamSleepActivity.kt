@@ -25,7 +25,9 @@ import nodomain.freeyourgadget.gadgetbridge.ui.light.LightGroupLabel
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightHeadline
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightRule
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightStatRow
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightStateMessage
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamMessage
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamSizes
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightWeekBars
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightText
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTextVariant
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightThemeTokens
@@ -66,7 +68,7 @@ private fun SleepContent(data: SleepData.Screen) {
     val context = LocalContext.current
     val night = data.night
     if (!night.hasSleep) {
-        LightStateMessage(context.getString(R.string.beam_no_sleep))
+        BeamMessage(context.getString(R.string.beam_no_sleep))
         WeekBars(data)
         return
     }
@@ -117,12 +119,12 @@ private fun Hypnogram(night: SleepData.Night, colors: Map<SleepData.Stage, Color
         Row {
             Column(Modifier.width(56.dp)) {
                 lanes.forEach {
-                    Box(Modifier.height(30.dp), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.height(BeamSizes.chart / 4), contentAlignment = Alignment.CenterStart) {
                         LightText(context.getString(it.label), LightTextVariant.Detail, secondary = true)
                     }
                 }
             }
-            Canvas(Modifier.weight(1f).height(120.dp)) {
+            Canvas(Modifier.weight(1f).height(BeamSizes.chart)) {
                 val laneH = size.height / lanes.size
                 lanes.indices.forEach { i ->
                     drawLine(rule, Offset(0f, laneH * (i + 1)), Offset(size.width, laneH * (i + 1)), strokeWidth = 1f)
@@ -147,42 +149,18 @@ private fun Hypnogram(night: SleepData.Night, colors: Map<SleepData.Stage, Color
     }
 }
 
-/** Seven nights of total sleep, oldest left. The selected night is solid, the rest gray. */
+/** Seven nights of total sleep, oldest left; the selected night solid. */
 @Composable
 private fun WeekBars(data: SleepData.Screen) {
     val context = LocalContext.current
     if (data.week.all { it.asleepSeconds == 0L }) return
     LightRule(Modifier.padding(top = 16.dp))
     LightGroupLabel(context.getString(R.string.beam_last_7_nights))
-    val content = LightThemeTokens.colors.content
-    val faint = LightThemeTokens.colors.contentSecondary.copy(alpha = 0.45f)
-    val max = data.week.maxOf { it.asleepSeconds }.coerceAtLeast(1)
-    Column(Modifier.fillMaxWidth().padding(horizontal = beamInset())) {
-        Canvas(Modifier.fillMaxWidth().height(80.dp)) {
-            val slot = size.width / data.week.size
-            val barW = slot * 0.55f
-            data.week.forEachIndexed { i, n ->
-                val h = n.asleepSeconds.toFloat() / max * size.height
-                drawRect(
-                    if (i == data.week.lastIndex) content else faint,
-                    topLeft = Offset(slot * i + (slot - barW) / 2, size.height - h),
-                    size = Size(barW, h),
-                )
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-            data.week.forEach {
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    LightText(it.dayLetter, LightTextVariant.Detail, secondary = true)
-                    LightText(
-                        if (it.asleepSeconds > 0) "%.1f".format(it.asleepSeconds / 3600f) else "–",
-                        LightTextVariant.Detail,
-                    )
-                }
-            }
-        }
-    }
+    LightWeekBars(
+        values = data.week.map { it.asleepSeconds / 3600f },
+        letters = data.week.map { it.dayLetter },
+        labels = data.week.map { if (it.asleepSeconds > 0) "%.1f".format(it.asleepSeconds / 3600f) else "–" },
+    )
     val avg = data.week.filter { it.asleepSeconds > 0 }.map { it.asleepSeconds }.average().toLong()
-    Spacer(Modifier.height(8.dp))
     LightStatRow(context.getString(R.string.beam_average), formatHm(avg))
 }
