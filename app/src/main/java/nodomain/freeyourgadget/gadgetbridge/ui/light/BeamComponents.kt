@@ -190,8 +190,14 @@ fun BeamHero(value: String, unit: String?, subline: String? = null, modifier: Mo
 
 /** Figures two to a line, number first ("1:12 deep", "8.4 km"), with room between lines. */
 @Composable
-fun BeamStatGrid(items: List<String>, modifier: Modifier = Modifier, columns: Int = 2) {
-    if (items.isEmpty()) return
+fun BeamStatGrid(items: List<String>, modifier: Modifier = Modifier, columns: Int = 2, rows: Int = 0) {
+    if (items.isEmpty() && rows == 0) return
+    // Lines that won't fit half the width get the whole width instead of being cut off.
+    @Suppress("NAME_SHADOWING")
+    val columns = if (items.any { it.length > 17 }) 1 else columns
+    // [rows] fixes the block's height so the graphic above is the same size on every page.
+    @Suppress("NAME_SHADOWING")
+    val items = if (rows > 0) (items.take(rows * columns) + List((rows * columns - items.size).coerceAtLeast(0)) { "" }) else items
     Column(
         modifier.fillMaxWidth().padding(horizontal = beamInset()),
         verticalArrangement = Arrangement.spacedBy(BeamSpace.line()),
@@ -211,6 +217,13 @@ fun BeamStatGrid(items: List<String>, modifier: Modifier = Modifier, columns: In
         }
     }
 }
+
+/**
+ * The figures at the bottom of a filling screen: always three lines tall, so the hero and the
+ * graphic land in the same place on every page however many figures there are.
+ */
+@Composable
+fun BeamFigures(items: List<String>, modifier: Modifier = Modifier) = BeamStatGrid(items, modifier, rows = 3)
 
 /** Small tracked capitals on their own line, e.g. a lane or section name. */
 @Composable
@@ -248,7 +261,7 @@ fun BeamTwoLineItem(first: String, second: String?, onClick: (() -> Unit)?, modi
         modifier.fillMaxWidth()
             .then(if (onClick != null) Modifier.semantics(mergeDescendants = true) { role = Role.Button } else Modifier)
             .lightClickable(enabled = onClick != null) { onClick?.invoke() }
-            .padding(horizontal = beamInset(), vertical = 0.6f.lightGridUnitsAsDp()),
+            .padding(horizontal = beamInset(), vertical = 0.45f.lightGridUnitsAsDp()),
     ) {
         LightText(first, LightTextVariant.Copy, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (second != null) LightText(second, LightTextVariant.Copy, secondary = true, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -271,16 +284,23 @@ fun LightBoardBlock(metric: LightMetric, tappable: Boolean = true, modifier: Mod
                 contentDescription = description
                 if (tappable) role = Role.Button
             }
-            .padding(horizontal = beamInset(), vertical = 0.6f.lightGridUnitsAsDp()),
+            .padding(horizontal = beamInset(), vertical = 0.45f.lightGridUnitsAsDp()),
         verticalAlignment = Alignment.Bottom,
     ) {
         // A board line is a number. Anything longer (a widget that still returns a phrase) drops
         // to Copy size so it can't push the board past the screen.
-        val short = metric.value.length <= 7
+        val value = metric.value.replace(Regex("""(?<=\d)[.,]0$"""), "")
+        val short = value.length <= 7
+        // Every board line reserves the width of "00:00" for its number, so the names form a
+        // straight column down the board however wide each number is.
+        val numberWidth = with(androidx.compose.ui.platform.LocalDensity.current) {
+            androidx.compose.ui.text.rememberTextMeasurer()
+                .measure("00:00", LightThemeTokens.typography.listNumber).size.width.toDp()
+        }
         LightText(
-            metric.value,
+            value,
             if (short) LightTextVariant.ListNumber else LightTextVariant.Copy,
-            Modifier.alignByBaseline().then(if (short) Modifier else Modifier.widthIn(max = 220.dp)),
+            Modifier.alignByBaseline().widthIn(min = numberWidth).then(if (short) Modifier else Modifier.widthIn(max = 220.dp)),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -426,6 +446,15 @@ private fun LightRowBlocks(header: List<String>, rows: List<List<String>>, modif
 
 /** Whole numbers for long decimals, and the column's name after a figure that has no unit. */
 private fun tidyCell(cell: String, header: String?): String {
+    // A split's distance comes through in feet or metres; a third of a mile reads better as miles.
+    Regex("""^(\d+(?:\.\d+)?) ft$""").find(cell)?.let { m ->
+        val ft = m.groupValues[1].toDouble()
+        if (ft >= 528) return "%.2f mi".format(ft / 5280)
+    }
+    Regex("""^(\d+(?:\.\d+)?) m$""").find(cell)?.let { m ->
+        val metres = m.groupValues[1].toDouble()
+        if (metres >= 1000) return "%.2f km".format(metres / 1000)
+    }
     val rounded = Regex("""(\d{3,})[.,]\d+""").replace(cell) { it.groupValues[1] }
     val hasUnit = rounded.any { it.isLetter() } || rounded.contains(':')
     return if (hasUnit || header.isNullOrBlank()) rounded else "$rounded ${header.lowercase()}"

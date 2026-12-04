@@ -257,6 +257,8 @@ private fun UnitChoice(
     Spacer(Modifier.height(BeamSpace.group()))
     BeamCaps(title)
     values.forEachIndexed { index, value ->
+        // Gadgetbridge also offers jin and other regional weights; Beam keeps kg and lb.
+        if (value !in setOf("kilogram", "pound", "metric", "imperial", "celsius", "fahrenheit") && value != selected) return@forEachIndexed
         val chosen = value == selected
         BeamListItem(
             (if (chosen) "• " else "") + entries[index],

@@ -14,6 +14,7 @@ import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamFill
 import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamHero
 import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamMessage
 import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamStatGrid
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamFigures
 import nodomain.freeyourgadget.gadgetbridge.ui.light.FILL
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightBarStrip
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightMetric
@@ -150,7 +151,7 @@ class BeamMetricActivity : BeamDayActivity<BeamMetricActivity.Data>() {
             }
             // About the day itself, like every other DAY view.
             val peak = hourly.maxBy { it.second }
-            BeamStatGrid(
+            BeamFigures(
                 listOf(
                     context.getString(R.string.beam_stat_hours_moving, hourly.count { it.second >= 250f }),
                     context.getString(
@@ -171,15 +172,19 @@ class BeamMetricActivity : BeamDayActivity<BeamMetricActivity.Data>() {
             LightWeekBars(
                 values = data.days.map { it.number ?: 0f },
                 letters = data.days.map { it.letter },
-                labels = data.days.map { d -> d.metric?.takeIf { d.number != null }?.let { split(it.value, data.title).first } ?: "–" },
+                labels = data.days.map { d -> d.number?.let { n -> barLabel(n, d.metric!!.value, data.title) } ?: "–" },
                 modifier = Modifier.weight(1f),
                 height = FILL,
                 zeroBased = isTotal,
             )
         }
         val suffix = heroUnit?.let { " ${it.lowercase()}" } ?: ""
-        BeamStatGrid(weekFigures(context, values, { format(it) + suffix }))
+        BeamFigures(weekFigures(context, values, { format(it) + suffix }))
     }
+
+    /** A bar's label: as the stat reads, but thousands as "10.4k" so seven fit across. */
+    private fun barLabel(n: Float, value: String, title: String): String =
+        if (n >= 1000f && ':' !in value) "%.1fk".format(n / 1000f).replace(".0k", "k") else split(value, title).first
 
     /** Formats like the stat itself: clock times as h:mm, whole numbers with grouping, else one decimal. */
     private fun formatter(data: Data): (Float) -> String {

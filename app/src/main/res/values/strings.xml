@@ -6221,9 +6221,9 @@
     <string name="light_notifications_applications_summary">Manage the notification blacklist and whitelist</string>
     <string name="light_notifications_advanced_summary">Open remaining notification settings</string>
     <string name="light_dashboard_edit">Edit</string>
-    <string name="light_quick_find">Find</string>
+    <string name="light_quick_find">Find device</string>
     <string name="light_quick_sync">Sync</string>
-    <string name="light_quick_heart_rate">HR</string>
+    <string name="light_quick_heart_rate">Measure heart rate</string>
     <string name="light_heart_rate_measuring">Measuring heart rate…</string>
     <string name="light_heart_rate_result">Heart rate: %1$d bpm</string>
     <string name="light_find_device_title">Find %1$s</string>
@@ -6318,7 +6318,7 @@
     <string name="beam_data_detail">Everything stays on this phone</string>
     <string name="beam_about">About Beam</string>
     <string name="beam_version">Version</string>
-    <string name="beam_about_text">Beam shows the health data from your watch, ring or tracker on the Light Phone. It reads from the device over Bluetooth, keeps everything on the phone, and never needs an account.</string>
+    <string name="beam_about_text">Your watch, ring or tracker on the Light Phone. Bluetooth only, no account, nothing leaves the phone.</string>
     <string name="beam_built_on">Built on</string>
     <string name="beam_source">Source code</string>
     <string name="beam_distance">Distance</string>
@@ -6384,8 +6384,8 @@
     <string name="beam_word_max">max</string>
     <string name="beam_stat_up">%s up</string>
     <string name="beam_stat_sets">%d sets</string>
-    <string name="beam_stat_volume">%s volume</string>
-    <string name="beam_stat_average">%s average</string>
+    <string name="beam_stat_volume">%s lifted</string>
+    <string name="beam_stat_average">%s avg</string>
     <string name="beam_no_watch">No device paired</string>
     <string name="beam_status_connected">connected</string>
     <string name="beam_status_offline">not connected</string>
@@ -6420,4 +6420,6 @@
     <string name="beam_night_of">%s night</string>
     <string name="beam_trained">trained</string>
     <string name="beam_asleep">Asleep</string>
+    <string name="beam_latest_at">Latest at %s</string>
+    <string name="beam_stat_avg_bpm_s">%s avg bpm</string>
 </resources>

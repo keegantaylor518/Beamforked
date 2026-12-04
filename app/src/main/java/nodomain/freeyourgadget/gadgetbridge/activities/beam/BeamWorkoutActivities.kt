@@ -46,6 +46,7 @@ import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamListItem
 import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamScreen
 import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamSpace
 import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamStatGrid
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamFigures
 import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamTwoLineItem
 import nodomain.freeyourgadget.gadgetbridge.ui.light.FILL
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBarAction
@@ -83,6 +84,23 @@ private val LOG = LoggerFactory.getLogger("BeamWorkouts")
 private fun whenLabel(context: Context, date: Date): String =
     "${BeamDay.of(date.time).label(context)} ${clockTime(context, date)}"
 
+/** "Today 7:00 am", "Wed 7:00 am" this week, then "Dec 2": short enough for a list line. */
+private fun shortWhen(context: Context, date: Date): String {
+    val day = BeamDay.of(date.time)
+    val today = BeamDay.today()
+    return when {
+        day == today || day == today.plusDays(-1) -> whenLabel(context, date)
+        day.startMillis > today.plusDays(-7).startMillis ->
+            "${SimpleDateFormat("EEE", Locale.getDefault()).format(date)} ${clockTime(context, date)}"
+        else -> SimpleDateFormat("MMM d", Locale.getDefault()).format(date)
+    }
+}
+
+/** "61.00 kg" → "61 kg", "3723.00 kg" → "3,723 kg". */
+private fun tidyNumber(s: String): String =
+    s.replace(Regex("""(?<=\d)[.,]0+(?=\s|$)"""), "")
+        .replace(Regex("""^\d{4,}""")) { java.text.NumberFormat.getIntegerInstance().format(it.value.toLong()) }
+
 /** "42:10" under an hour (minutes), "1:12" over (hours), with the unit to show beside it. */
 private fun durationHero(context: Context, seconds: Long): Pair<String, String> =
     if (seconds < 3600) "%d:%02d".format(seconds / 60, seconds % 60) to context.getString(R.string.beam_unit_min)
@@ -114,6 +132,15 @@ abstract class BeamLoadActivity<T : Any> : AbstractGBActivity(), nodomain.freeyo
     protected open fun scrolls(data: T, view: Int): Boolean = true
     protected open fun bottom(data: T): (@Composable () -> Unit)? = null
 
+    /** The word in the corner; by default the next of [views]. */
+    protected open fun corner(data: T): LightTopBarAction? {
+        val names = views(data)
+        return if (names.size > 1) LightTopBarAction(
+            label = names[(view + 1) % names.size],
+            onClick = { view = (view + 1) % names.size },
+        ) else null
+    }
+
     /** Back inside the screen (e.g. from a sub-page to its list); false to leave the screen. */
     protected open fun back(): Boolean = false
 
@@ -132,14 +159,10 @@ abstract class BeamLoadActivity<T : Any> : AbstractGBActivity(), nodomain.freeyo
             setContent {
                 LightTheme {
                     val current = data
-                    val names = current?.let { views(it) } ?: emptyList()
                     BeamScreen(
                         title = title(current),
                         onBack = { if (!back()) finish() },
-                        corner = if (names.size > 1) LightTopBarAction(
-                            label = names[(view + 1) % names.size],
-                            onClick = { view = (view + 1) % names.size },
-                        ) else null,
+                        corner = current?.let { corner(it) },
                         bottom = current?.let { bottom(it) },
                         scroll = current == null || scrolls(current, view),
                     ) {
@@ -221,7 +244,7 @@ class BeamWorkoutsActivity : BeamLoadActivity<BeamWorkoutsActivity.Data>() {
         Spacer(Modifier.height(BeamSpace.group()))
         data.rows.forEach { row ->
             val second = buildString {
-                append(whenLabel(this@BeamWorkoutsActivity, row.start))
+                append(shortWhen(this@BeamWorkoutsActivity, row.start))
                 append(" · ").append(shortDuration(this@BeamWorkoutsActivity, row.seconds))
                 if (row.distanceMeters > 0) append(" · ").append(WorkoutValueFormatter().formatTileValue(row.distanceMeters, ActivitySummaryEntries.UNIT_METERS))
             }
@@ -308,10 +331,21 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
 
     override fun scrolls(data: Data, view: Int) = View.entries[view] !in setOf(View.SUMMARY, View.ROUTE, View.MORE)
 
-    // The summary's one action: MORE opens a plain list of everything else.
+    // Same frame as the day pages: the corner word opens more, the bottom bar steps through time
+    // (here, from workout to workout) and says when this one was.
+    override fun corner(data: Data): LightTopBarAction? =
+        if (page != View.SUMMARY) null else LightTopBarAction(getString(R.string.beam_view_more), onClick = { show(View.MORE) })
+
     override fun bottom(data: Data): (@Composable () -> Unit)? =
         if (page != View.SUMMARY) null else {
-            { BeamBottomBar(label = getString(R.string.beam_view_more), onLabel = { show(View.MORE) }) }
+            {
+                BeamBottomBar(
+                    label = whenLabel(this, data.start),
+                    onPrevious = data.previousId?.let { id -> { open(id) } },
+                    onNext = { data.nextId?.let { open(it) } },
+                    nextEnabled = data.nextId != null,
+                )
+            }
         }
 
     override fun back(): Boolean = when (page) {
@@ -426,12 +460,13 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
             val charts = workoutCharts.mapNotNull { c ->
                 val pts = c.series.points.filter { it.y.isFinite() }.map { it.x.toLong() to it.y.toFloat() }
                 if (pts.size < 2) return@mapNotNull null
-                val lo = c.minimum?.toFloat() ?: pts.minOf { it.second }
-                val hi = c.maximum?.toFloat() ?: pts.maxOf { it.second }
+                // The workout's own low and high, not the chart's fixed 40–220 scale.
+                val lo = pts.minOf { it.second }
+                val hi = pts.maxOf { it.second }
                 fun label(v: Float) = c.labeler?.invoke(v.toDouble())
                     ?: (Math.round(v).toString() + (c.unitString?.let { " $it" } ?: ""))
                 val zones = c.secondsInZone?.let { secs ->
-                    (5 downTo 1).filter { it < secs.size }.map { z ->
+                    (5 downTo 1).filter { it < secs.size && secs[it] > 0 }.map { z ->
                         Triple(zoneNames[z - 1], formatHm(secs[z].toLong()), z)
                     }
                 }
@@ -453,22 +488,28 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
                 val hr = samples.filter { utils.isValidHeartRateValue(it.heartRate) }
                     .map { (it.timestamp - summary.startTime.time / 1000) to it.heartRate.toFloat() }
                 if (hr.size < 2) emptyList() else {
-                    val hi = hr.maxOf { it.second } + 10f
+                    val hi = hr.maxOf { it.second }
+                    val lo = hr.minOf { it.second }
                     listOf(ChartBlock(
-                        getString(R.string.beam_heart_rate), hr, 40f, hi,
-                        "40" to "${hi.toInt()}",
+                        getString(R.string.beam_heart_rate), hr, lo, if (hi > lo) hi else lo + 1f,
+                        "${lo.toInt()}" to "${hi.toInt()}",
                         getString(R.string.beam_bpm, hr.map { it.second }.average().toInt()),
                         null,
                     ))
                 }
             }
 
+            val shown = HashSet<String>()
             val groups = ActivitySummaryGroup.buildGroupedList(data).mapNotNull { (groupKey, entries) ->
                 val rows = entries.mapNotNull { (key, entry) ->
-                    if (key in heroKeys) return@mapNotNull null
+                    if (key in heroKeys || !shown.add(key)) return@mapNotNull null
                     val simple = entry as? ActivitySummarySimpleEntry ?: return@mapNotNull null
                     val value = simple.value ?: return@mapNotNull null
-                    formatter.getStringResourceByName(key) to formatter.formatTileValue(value, simple.unit)
+                    val label = formatter.getStringResourceByName(key)
+                    val text = tidyNumber(formatter.formatTileValue(value, simple.unit))
+                    if (text.endsWith(" bpm") && label.contains("heart rate", ignoreCase = true)) {
+                        "${label.lowercase().replace("heart rate", "").trim()} bpm" to text.removeSuffix(" bpm")
+                    } else label to text
                 }
                 if (rows.isEmpty()) null else Group(formatter.getStringResourceByName(groupKey), rows)
             }
@@ -505,18 +546,19 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
                 weightUnit = weightUnit ?: weightCell.unit()
             }
             val load = when {
-                reps != null && weight != null && weight > 0 -> "$reps × ${weightCell.format(formatter)}"
+                reps != null && weight != null && weight > 0 -> "$reps × ${tidyNumber(weightCell.format(formatter))}"
                 reps != null -> getString(R.string.beam_reps, reps)
                 else -> "–"
             }
-            val setNo = cols.getOrNull(iSet)?.value()?.let { (it as? Number)?.toInt()?.toString() ?: it.toString() } ?: "${n + 1}"
+            // Numbered within each exercise: Squat starts at set 1, not where Bench press left off.
+            val setNo = "${(byExercise[name]?.size ?: 0) + 1}"
             val time = cols.getOrNull(iTime)?.takeIf { it.value() != null }?.format(formatter) ?: ""
             byExercise.getOrPut(name) { ArrayList() }.add(listOf(setNo, load, time))
         }
         val totals = listOfNotNull(
             getString(R.string.beam_stat_sets, rows.size),
             if (totalReps > 0) getString(R.string.beam_reps, totalReps) else null,
-            if (volume > 0) getString(R.string.beam_stat_volume, formatter.formatValue(volume, weightUnit ?: ActivitySummaryEntries.UNIT_KG)) else null,
+            if (volume > 0) getString(R.string.beam_stat_volume, tidyNumber(formatter.formatValue(Math.round(volume).toDouble(), weightUnit ?: ActivitySummaryEntries.UNIT_KG))) else null,
         )
         return Strength(byExercise.map { (k, v) -> Exercise(k, v) }, totals)
     }
@@ -527,7 +569,7 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
         when (View.entries[view]) {
             View.SUMMARY -> {
                 val (value, unit) = durationHero(this@BeamWorkoutActivity, length)
-                BeamHero(value, unit, whenLabel(this@BeamWorkoutActivity, data.start))
+                BeamHero(value, unit, null)
                 // What this kind of workout is about, stretched through the middle.
                 BeamFill {
                     val strength = data.strength
@@ -555,17 +597,14 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
                         }
                     }
                 }
-                BeamStatGrid(data.lines)
+                BeamFigures(data.lines)
             }
             View.MORE -> {
                 data.pages.forEach { p -> BeamListItem(getString(p.label), { show(p) }) }
-                Spacer(Modifier.weight(1f))
-                data.previousId?.let { id -> BeamListItem(getString(R.string.beam_previous_workout), { open(id) }) }
-                data.nextId?.let { id -> BeamListItem(getString(R.string.beam_next_workout), { open(id) }) }
             }
             View.ROUTE -> {
                 BeamFill { LightRouteMap(data.route, Modifier.weight(1f), height = FILL) }
-                BeamStatGrid(data.routeLines)
+                BeamFigures(data.routeLines)
             }
             View.SETS -> data.strength?.exercises?.forEach { ex ->
                 LightGroupLabel(ex.name)
@@ -587,11 +626,13 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
                     min = chart.min,
                     max = chart.max,
                     axisLabels = emptyList(),
-                    maxGap = 120,
+                    maxGap = 300,
                     yLabels = chart.yLabels,
                     yLabelWidth = 64.dp,
                 )
-                val figures = listOfNotNull(chart.average?.let { getString(R.string.beam_stat_average, it) }) +
+                val figures = listOfNotNull(chart.average?.let {
+                    if (it.endsWith(" bpm")) getString(R.string.beam_stat_avg_bpm_s, it.removeSuffix(" bpm")) else getString(R.string.beam_stat_average, it)
+                }) +
                     (chart.zones?.map { (name, time, _) -> "$time ${name.lowercase()}" } ?: emptyList())
                 Spacer(Modifier.height(BeamSpace.line()))
                 BeamStatGrid(figures)

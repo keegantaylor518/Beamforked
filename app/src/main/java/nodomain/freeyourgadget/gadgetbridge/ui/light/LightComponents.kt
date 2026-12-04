@@ -120,13 +120,16 @@ fun LightTopBar(
             when (val value = center) {
                 is LightTopBarCenter.Text -> LightText(
                     value.value, LightTextVariant.Fine,
-                    Modifier.widthIn(max = 160.dp)
+                    Modifier.widthIn(max = 190.dp)
                         .then(if (value.onClick != null) Modifier.semantics {
                             role = Role.Button
                             contentDescription = value.value
                         } else Modifier)
                         .lightClickable(enabled = value.onClick != null) { value.onClick?.invoke() },
                     textAlign = TextAlign.Center,
+                    // One line always: a long title ends in … instead of wrapping under the bar.
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 is LightTopBarCenter.TwoLine -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     LightText(value.first, LightTextVariant.Detail)
@@ -285,7 +288,7 @@ fun LightTextInput(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth()
-            .padding(horizontal = 1f.lightGridUnitsAsDp(), vertical = LightSpacing.rowVertical)
+            .padding(vertical = LightSpacing.rowVertical)
             .semantics { contentDescription = hint },
         textStyle = LightThemeTokens.typography.copy.copy(color = colors.content),
         cursorBrush = SolidColor(colors.content),
@@ -294,7 +297,7 @@ fun LightTextInput(
         decorationBox = { innerTextField ->
             Box {
                 if (value.isEmpty()) {
-                    LightText(hint, LightTextVariant.Detail, secondary = true)
+                    LightText(hint, LightTextVariant.Copy, secondary = true)
                 }
                 innerTextField()
             }

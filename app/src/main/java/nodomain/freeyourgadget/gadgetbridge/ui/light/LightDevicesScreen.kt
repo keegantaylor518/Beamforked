@@ -178,11 +178,14 @@ private fun LightDeviceRow(
             .lightClickable(onClick = onClick)
             .padding(top = BeamSpace.line(), bottom = BeamSpace.group()),
     ) {
-        BeamHero(
-            battery ?: "–",
-            stringResource(R.string.beam_unit_battery),
-            "${device.name} · ${device.state.lowercase()}",
-        )
+        if (battery != null) {
+            BeamHero(battery, stringResource(R.string.beam_unit_battery), "${device.name} · ${device.state.lowercase()}")
+        } else {
+            // No battery reading (not connected yet, or the device doesn't report one): the name
+            // takes the big line instead of a dash.
+            LightText(device.name, LightTextVariant.ListNumber, Modifier.padding(horizontal = beamInset()), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            LightText(device.state.replaceFirstChar { it.uppercase() }, LightTextVariant.Copy, Modifier.padding(horizontal = beamInset()))
+        }
     }
     device.quickActions.forEach { action ->
         BeamListItem(action.label, { onQuickAction(action.id) })

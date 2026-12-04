@@ -19,6 +19,8 @@ import nodomain.freeyourgadget.gadgetbridge.R
 import nodomain.freeyourgadget.gadgetbridge.activities.AbstractGBActivity
 import nodomain.freeyourgadget.gadgetbridge.impl.GBDevice
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.draw.alpha
 import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamBottomBar
 import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamMessage
 import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamScreen
@@ -100,6 +102,8 @@ abstract class BeamDayActivity<T : Any> : AbstractGBActivity(), nodomain.freeyou
     protected lateinit var device: GBDevice
     private var day by mutableStateOf(BeamDay.today())
     private var data by mutableStateOf<T?>(null)
+    /** The day [data] belongs to; differs from [day] while the next day loads. */
+    private var loadedDay by mutableStateOf<BeamDay?>(null)
     private var view by mutableStateOf(0)
     private var error by mutableStateOf(false)
     private var job: Job? = null
@@ -176,7 +180,12 @@ abstract class BeamDayActivity<T : Any> : AbstractGBActivity(), nodomain.freeyou
                         when {
                             error -> BeamMessage(getString(R.string.beam_load_error))
                             current == null -> BeamMessage(getString(R.string.beam_loading))
-                            else -> Content(current, view)
+                            // While the next day loads, the last one stays, dimmed, so the label
+                            // and the numbers never disagree at full brightness.
+                            else -> androidx.compose.foundation.layout.Column(
+                                androidx.compose.ui.Modifier.weight(1f).fillMaxWidth()
+                                    .alpha(if (loadedDay == day) 1f else 0.3f),
+                            ) { Content(current, view) }
                         }
                     }
                 }
@@ -195,6 +204,7 @@ abstract class BeamDayActivity<T : Any> : AbstractGBActivity(), nodomain.freeyou
         job = lifecycleScope.launch {
             try {
                 data = withContext(Dispatchers.IO) { load(newDay) }
+                loadedDay = newDay
             } catch (e: Exception) {
                 LOG.error("Failed to load {}", javaClass.simpleName, e)
                 error = true

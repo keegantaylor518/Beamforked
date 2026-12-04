@@ -21,6 +21,7 @@ import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamFill
 import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamHero
 import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamMessage
 import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamStatGrid
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamFigures
 import nodomain.freeyourgadget.gadgetbridge.ui.light.DAY_AXIS
 import nodomain.freeyourgadget.gadgetbridge.ui.light.FILL
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightBarStrip
@@ -78,7 +79,11 @@ class BeamHeartRateActivity : BeamDayActivity<HeartData.Day>() {
                 if (data.points.isEmpty()) return BeamMessage(context.getString(R.string.beam_no_data_day))
                 val start = dayStartOf(data.points.first().first)
                 val top = (data.max + 10).coerceAtLeast(120)
-                BeamHero("${data.latest}", context.getString(R.string.beam_unit_bpm), context.getString(R.string.beam_range_bpm, data.min, data.max))
+                BeamHero(
+                    "${data.latest}",
+                    context.getString(R.string.beam_unit_bpm),
+                    context.getString(R.string.beam_latest_at, clockTime(context, java.util.Date(data.points.last().first * 1000))),
+                )
                 BeamFill {
                     LightLineChart(
                         points = data.points,
@@ -92,7 +97,7 @@ class BeamHeartRateActivity : BeamDayActivity<HeartData.Day>() {
                         guide = data.resting.toFloat(),
                     )
                 }
-                BeamStatGrid(
+                BeamFigures(
                     listOf(
                         context.getString(R.string.beam_stat_resting, data.resting),
                         context.getString(R.string.beam_stat_avg, data.avg),
@@ -110,7 +115,7 @@ class BeamHeartRateActivity : BeamDayActivity<HeartData.Day>() {
                 BeamHero(whole(days.average().toFloat()), context.getString(R.string.beam_unit_resting_bpm), context.getString(R.string.beam_avg_7_days))
                 // Resting HR moves a few beats a week: bars start just under the lowest day.
                 WeekFill(data.weekResting.map { it.toFloat() }, data.weekLetters, data.weekResting.map { if (it > 0) "$it" else "–" }, zeroBased = false)
-                BeamStatGrid(weekFigures(context, days.map { it.toFloat() }, ::whole))
+                BeamFigures(weekFigures(context, days.map { it.toFloat() }, ::whole))
             }
         }
     }
@@ -144,7 +149,7 @@ class BeamBodyEnergyActivity : BeamDayActivity<EnergyData.Day>() {
                     yLabels = "0" to "100",
                 )
             }
-            BeamStatGrid(
+            BeamFigures(
                 listOf(
                     context.getString(R.string.beam_stat_high, data.high),
                     context.getString(R.string.beam_stat_low, data.low),
@@ -162,7 +167,7 @@ class BeamBodyEnergyActivity : BeamDayActivity<EnergyData.Day>() {
                 data.weekRanges.map { if (it.second > 0) "${it.first}–${it.second}" else "–" },
                 data.weekRanges.map { it.first.toFloat() to it.second.toFloat() },
             )
-            BeamStatGrid(
+            BeamFigures(
                 weekFigures(
                     context, days.map { it.second.toFloat() }, ::whole,
                     low = days.minOf { it.first }.toFloat(),
@@ -203,8 +208,9 @@ class BeamStressActivity : BeamDayActivity<StressDayData.Day>() {
                     height = FILL,
                 )
             }
-            BeamStatGrid(
-                (3 downTo 0).map { "${formatClock(data.levelMinutes[it] * 60L)} ${levelNames[it].lowercase()}" } +
+            BeamFigures(
+                (3 downTo 0).filter { data.levelMinutes[it] > 0 }
+                    .map { "${formatClock(data.levelMinutes[it] * 60L)} ${levelNames[it].lowercase()}" } +
                     context.getString(R.string.beam_stat_peak, data.max),
             )
         } else {
@@ -212,7 +218,7 @@ class BeamStressActivity : BeamDayActivity<StressDayData.Day>() {
             if (days.isEmpty()) return BeamMessage(context.getString(R.string.beam_no_data_week))
             BeamHero(whole(days.average().toFloat()), context.getString(R.string.beam_unit_avg), context.getString(R.string.beam_avg_7_days))
             WeekFill(data.weekAvg.map { it.toFloat() }, data.weekLetters, data.weekAvg.map { if (it > 0) "$it" else "–" })
-            BeamStatGrid(weekFigures(context, days.map { it.toFloat() }, ::whole))
+            BeamFigures(weekFigures(context, days.map { it.toFloat() }, ::whole))
         }
     }
 }

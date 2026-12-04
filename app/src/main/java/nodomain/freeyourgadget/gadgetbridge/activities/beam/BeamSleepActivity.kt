@@ -23,6 +23,7 @@ import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamFill
 import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamHero
 import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamMessage
 import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamStatGrid
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamFigures
 import nodomain.freeyourgadget.gadgetbridge.ui.light.FILL
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightText
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTextVariant
@@ -98,7 +99,7 @@ private fun ColumnScope.SleepNight(data: SleepData.Screen) {
         }
         if (night.hrAvg > 0) add(context.getString(R.string.beam_stat_avg_bpm, night.hrAvg))
     }
-    BeamStatGrid(stats)
+    BeamFigures(stats)
 }
 
 @Composable
@@ -120,7 +121,7 @@ private fun ColumnScope.SleepWeek(data: SleepData.Screen) {
             height = FILL,
         )
     }
-    BeamStatGrid(weekFigures(context, slept.map { it.asleepSeconds.toFloat() }, { formatClock(it.toLong()) }))
+    BeamFigures(weekFigures(context, slept.map { it.asleepSeconds.toFloat() }, { formatClock(it.toLong()) }))
 }
 
 /** Four lanes, deepest at the bottom; each stretch of a stage is a white bar in its lane. */
