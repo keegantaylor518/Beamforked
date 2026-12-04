@@ -44,14 +44,14 @@ object LightChartStyle {
         chart.xAxis.typeface = regular
         chart.legend.typeface = regular
         chart.description.typeface = regular
-        chart.setNoDataTextTypeface(regular)
+        chart.noDataTextTypeface = regular
         if (chart is BarLineChartBase<*>) {
             chart.axisLeft.typeface = regular
             chart.axisRight.typeface = regular
         }
         if (chart is PieChart) {
-            chart.setCenterTextTypeface(typeface(FontStyle.FONT_WEIGHT_LIGHT))
-            chart.setEntryLabelTypeface(regular)
+            chart.centerTextTypeface = typeface(FontStyle.FONT_WEIGHT_LIGHT)
+            chart.entryLabelTypeface = regular
         }
     }
 
