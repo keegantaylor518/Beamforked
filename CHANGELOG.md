@@ -9,7 +9,10 @@ LightOS look, taken from Light's own tools and the Light SDK.
 * Days are stepped in the bottom bar (‹ TODAY ›); the word in the top-right corner switches views (DAY, WEEK, ZONES). On the board, tap the day for the calendar.
 * Workouts: the summary is the route (or the exercises, or heart rate) with its figures; SETS, SPLITS, CHARTS and DETAILS are views from the corner; ‹ › steps to the previous or next workout.
 * No dividers, no ›, no color. Sleep stages read by lane, stress by height, zones by length.
-* Menu, Settings, Watch and Calendar are plain uppercase lists, LightOS style.
+* Menu, Settings, Device and Calendar are plain uppercase lists, LightOS style.
+* Edit board: pick each of the board's five lines from the stats your device records, so rings and non-Garmin trackers get a board that fits them.
+* "Device" everywhere instead of "watch": any wearable Gadgetbridge supports works.
+* Splits and laps show as blocks of figures instead of a cut-off table.
 
 #### Beam 0.9.0
 First Beam release: a read-only health app for the Light Phone, built on Gadgetbridge Light.

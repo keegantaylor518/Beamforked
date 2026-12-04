@@ -6250,14 +6250,14 @@
     <string name="beam_board">Board</string>
     <string name="beam_menu">Menu</string>
     <string name="beam_menu_sync">Sync now</string>
-    <string name="beam_menu_sync_detail">Pull new data from your watch</string>
-    <string name="beam_menu_devices">Watch</string>
+    <string name="beam_menu_sync_detail">Pull new data from your device</string>
+    <string name="beam_menu_devices">Device</string>
     <string name="beam_menu_devices_detail">Pair, connect and manage</string>
     <string name="beam_menu_edit_board">Edit board</string>
     <string name="beam_menu_edit_board_detail">Choose and order stats</string>
     <string name="beam_menu_sample_data">Load sample data</string>
-    <string name="beam_menu_sample_data_detail">Debug only: a test watch with generated stats</string>
-    <string name="beam_sample_data_loaded">Sample watch added</string>
+    <string name="beam_menu_sample_data_detail">Debug only: a test device with generated stats</string>
+    <string name="beam_sample_data_loaded">Sample device added</string>
     <string name="beam_today">Today</string>
     <string name="beam_last_night">Last night</string>
     <string name="beam_loading">Loading…</string>
@@ -6300,10 +6300,10 @@
     <string name="beam_avg_7_days">7-day average</string>
     <string name="beam_no_workouts">No workouts in the last 30 days</string>
     <string name="beam_watch_add">Add</string>
-    <string name="beam_pair_watch">Pair a watch</string>
+    <string name="beam_pair_watch">Pair a device</string>
     <string name="beam_pair_watch_detail">Pair it in LightOS Bluetooth settings first</string>
     <string name="beam_battery">%s battery</string>
-    <string name="beam_watch_more">Watch settings</string>
+    <string name="beam_watch_more">Device settings</string>
     <string name="beam_watch_more_detail">Connect, disconnect, settings, remove</string>
     <string name="beam_settings_you">You</string>
     <string name="beam_settings_data">Data</string>
@@ -6318,7 +6318,7 @@
     <string name="beam_data_detail">Everything stays on this phone</string>
     <string name="beam_about">About Beam</string>
     <string name="beam_version">Version</string>
-    <string name="beam_about_text">Beam shows your watch\'s health data on the Light Phone. It reads from the watch over Bluetooth, keeps everything on the phone, and never needs an account.</string>
+    <string name="beam_about_text">Beam shows the health data from your watch, ring or tracker on the Light Phone. It reads from the device over Bluetooth, keeps everything on the phone, and never needs an account.</string>
     <string name="beam_built_on">Built on</string>
     <string name="beam_source">Source code</string>
     <string name="beam_distance">Distance</string>
@@ -6386,7 +6386,11 @@
     <string name="beam_stat_sets">%d sets</string>
     <string name="beam_stat_volume">%s volume</string>
     <string name="beam_stat_average">%s average</string>
-    <string name="beam_no_watch">No watch paired</string>
+    <string name="beam_no_watch">No device paired</string>
     <string name="beam_status_connected">connected</string>
     <string name="beam_status_offline">not connected</string>
+    <string name="beam_board_slots">Board</string>
+    <string name="beam_board_slots_hint">Tap a line to change it. Only stats your device records are offered.</string>
+    <string name="beam_board_choose">Choose a stat</string>
+    <string name="beam_board_none_left">Every stat your device records is already on the board.</string>
 </resources>

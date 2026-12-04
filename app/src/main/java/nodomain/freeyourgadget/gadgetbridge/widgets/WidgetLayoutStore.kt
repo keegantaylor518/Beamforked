@@ -109,6 +109,22 @@ object WidgetLayoutStore {
     }
 
     /**
+     * Puts a fresh [typeId] in position [index] (Beam's board editor), or appends it when the
+     * board has fewer lines. The replaced instance's settings are cleared.
+     */
+    fun replace(index: Int, typeId: String) {
+        val list = load().toMutableList()
+        val instance = WidgetInstance(newInstanceId(), typeId, WidgetRegistry.byId(typeId)?.defaultColumns ?: 1)
+        if (index in list.indices) {
+            GBApplication.deleteWidgetSharedPrefs(list[index].instanceId)
+            list[index] = instance
+        } else {
+            list.add(instance)
+        }
+        save(list)
+    }
+
+    /**
      * Moves the instance at [from] to [to] within the layout.
      */
     fun move(from: Int, to: Int) {

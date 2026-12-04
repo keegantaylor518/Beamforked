@@ -955,6 +955,10 @@
             android:exported="false"
             android:parentActivityName=".activities.ControlCenterv2" />
         <activity
+            android:name=".activities.beam.BeamBoardActivity"
+            android:exported="false"
+            android:parentActivityName=".activities.ControlCenterv2" />
+        <activity
             android:name=".activities.beam.BeamCalendarActivity"
             android:exported="false"
             android:parentActivityName=".activities.ControlCenterv2" />

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -266,7 +267,16 @@ fun LightBoardBlock(metric: LightMetric, tappable: Boolean = true, modifier: Mod
             .padding(horizontal = beamInset(), vertical = 0.6f.lightGridUnitsAsDp()),
         verticalAlignment = Alignment.Bottom,
     ) {
-        LightText(metric.value, LightTextVariant.ListNumber, Modifier.alignByBaseline(), maxLines = 1)
+        // A board line is a number. Anything longer (a widget that still returns a phrase) drops
+        // to Copy size so it can't push the board past the screen.
+        val short = metric.value.length <= 7
+        LightText(
+            metric.value,
+            if (short) LightTextVariant.ListNumber else LightTextVariant.Copy,
+            Modifier.alignByBaseline().then(if (short) Modifier else Modifier.widthIn(max = 220.dp)),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         Spacer(Modifier.width(14.dp))
         LightText(
             metric.label.uppercase(),
@@ -372,12 +382,46 @@ fun LightStatStrip(stats: List<Pair<String, String>>, modifier: Modifier = Modif
 fun LightTable(header: List<String>, rows: List<List<String>>, modifier: Modifier = Modifier) {
     if (rows.isEmpty()) return
     val columns = maxOf(header.size, rows.maxOf { it.size })
-    // Five columns of Copy don't fit the Light Phone's width; drop to Fine for wide tables.
-    val cell = if (columns > 3) LightTextVariant.Fine else LightTextVariant.Copy
+    if (columns > 3) return LightRowBlocks(header, rows, modifier)
     Column(modifier.fillMaxWidth().padding(horizontal = beamInset())) {
         if (header.isNotEmpty()) TableLine(header, columns, LightTextVariant.Caps)
-        rows.forEach { TableLine(it, columns, cell) }
+        rows.forEach { TableLine(it, columns, LightTextVariant.Copy) }
     }
+}
+
+/**
+ * More than three columns don't fit the Light Phone's width without cutting every cell off, so
+ * each row becomes a block: its first cell (the split number) in capitals, then its figures two
+ * to a line. A bare number gets its column name after it ("3299 distance").
+ */
+@Composable
+private fun LightRowBlocks(header: List<String>, rows: List<List<String>>, modifier: Modifier) {
+    Column(modifier.fillMaxWidth().padding(horizontal = beamInset()), verticalArrangement = Arrangement.spacedBy(BeamSpace.group())) {
+        rows.forEach { row ->
+            Row(Modifier.fillMaxWidth()) {
+                LightText(row.firstOrNull().orEmpty().uppercase(), LightTextVariant.Caps, Modifier.width(2.5f.lightGridUnitsAsDp()).padding(top = 6.dp), maxLines = 1)
+                val figures = row.drop(1).mapIndexedNotNull { i, cell ->
+                    if (cell.isBlank() || cell == "–") null else tidyCell(cell, header.getOrNull(i + 1))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BeamSpace.line())) {
+                    figures.chunked(2).forEach { pair ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(beamInset())) {
+                            for (i in 0 until 2) {
+                                LightText(pair.getOrElse(i) { "" }, LightTextVariant.Copy, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Whole numbers for long decimals, and the column's name after a figure that has no unit. */
+private fun tidyCell(cell: String, header: String?): String {
+    val rounded = Regex("""(\d{3,})[.,]\d+""").replace(cell) { it.groupValues[1] }
+    val hasUnit = rounded.any { it.isLetter() } || rounded.contains(':')
+    return if (hasUnit || header.isNullOrBlank()) rounded else "$rounded ${header.lowercase()}"
 }
 
 @Composable

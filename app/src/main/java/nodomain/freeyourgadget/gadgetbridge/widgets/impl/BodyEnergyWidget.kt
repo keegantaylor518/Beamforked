@@ -106,7 +106,7 @@ object BodyEnergyWidget : GaugeWidget<BodyEnergyWidget.Data>() {
         val net = data.gained - data.lost
         return LightMetric(
             label = title,
-            value = context.getString(R.string.dashboard_body_energy_gain_loss, data.gained, data.lost),
+            value = if (net >= 0) "+$net" else "−${-net}",
             detail = context.getString(R.string.dashboard_body_energy_net, net),
             progress = (abs(net) / 100f).coerceIn(0f, 1f),
         )

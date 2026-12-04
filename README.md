@@ -1,8 +1,14 @@
 # Beam
 
-Beam shows your watch's health data on the Light Phone III: sleep, heart rate, Body Battery,
-stress and workouts, in the Light Phone's own visual language. It's read-only, keeps
-everything on the phone and needs no account.
+Beam shows the health data from your wearable on the Light Phone III: sleep, heart rate,
+Body Battery, stress and workouts, in the Light Phone's own visual language. It's read-only,
+keeps everything on the phone and needs no account.
+
+Any device Gadgetbridge supports works: Garmin, Amazfit/Zepp, Xiaomi, Huawei/Honor, Fossil,
+Pebble, Withings, Coros, Bangle.js, Colmi rings and the rest of
+[Gadgetbridge's list](https://gadgetbridge.org/gadgets/wearables/). The board's five lines can
+be changed under Menu → Edit board, so a device without Body Battery or stress gets a board of
+the stats it does record.
 
 Beam is built on [Gadgetbridge Light](https://github.com/jbriones95/GadgetbridgeLight), a
 LightOS-styled distribution of [Gadgetbridge](https://codeberg.org/Freeyourgadget/Gadgetbridge/).
@@ -11,15 +17,15 @@ board of stats and rebuilds every screen behind it.
 
 ## Install
 
-Download the APK from the latest release and sideload it. Pair the watch in LightOS Bluetooth
-settings, then open Beam → Menu → Watch → Pair a watch.
+Download the APK from the latest release and sideload it. Pair the device in LightOS Bluetooth
+settings, then open Beam → Menu → Device → Pair a device.
 
 Beam has its own app ID (`io.github.keegantaylor518.beam`), so it installs next to Gadgetbridge
 or Gadgetbridge Light.
 
-## Try it without a watch
+## Try it without a device
 
-Debug builds have Menu → Load sample data, which adds a test watch with generated sleep,
+Debug builds have Menu → Load sample data, which adds a test device with generated sleep,
 heart rate, stress, Body Battery and two weeks of workouts.
 
 ## Build

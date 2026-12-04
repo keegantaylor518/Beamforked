@@ -28,7 +28,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ComposeView
 import nodomain.freeyourgadget.gadgetbridge.GBApplication
 import nodomain.freeyourgadget.gadgetbridge.R
-import nodomain.freeyourgadget.gadgetbridge.activities.DashboardPreferencesActivity
 import nodomain.freeyourgadget.gadgetbridge.activities.NotificationManagementActivity
 import nodomain.freeyourgadget.gadgetbridge.util.PermissionsUtils
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightRow
@@ -124,7 +123,7 @@ private fun SettingsHome(
         LightRow(context.getString(R.string.pref_title_unit_system), context.getString(R.string.light_settings_units_summary), onClick = onUnits)
         LightGroupLabel(context.getString(R.string.beam_board))
         LightRow(context.getString(R.string.beam_menu_edit_board), context.getString(R.string.beam_menu_edit_board_detail), onClick = {
-            context.startActivity(Intent(context, DashboardPreferencesActivity::class.java))
+            context.startActivity(Intent(context, nodomain.freeyourgadget.gadgetbridge.activities.beam.BeamBoardActivity::class.java))
         })
         LightGroupLabel(context.getString(R.string.beam_settings_data))
         LightRow(context.getString(R.string.beam_data), context.getString(R.string.beam_data_detail), onClick = {
