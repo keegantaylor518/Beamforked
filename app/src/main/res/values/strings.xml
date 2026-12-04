@@ -6345,6 +6345,8 @@
     <string name="beam_view_zones">Zones</string>
     <string name="beam_unit_hrs">hrs</string>
     <string name="beam_unit_min">min</string>
+    <string name="beam_unit_bpm">bpm</string>
+    <string name="beam_stat_resting">%d resting</string>
     <string name="beam_unit_resting_bpm">resting bpm</string>
     <string name="beam_unit_of_100">of 100</string>
     <string name="beam_unit_avg">avg</string>

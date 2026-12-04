@@ -76,7 +76,7 @@ class BeamHeartRateActivity : BeamDayActivity<HeartData.Day>() {
                 if (data.points.isEmpty()) return BeamMessage(context.getString(R.string.beam_no_data_day))
                 val start = dayStartOf(data.points.first().first)
                 val top = (data.max + 10).coerceAtLeast(120)
-                BeamHero("${data.resting}", context.getString(R.string.beam_unit_resting_bpm), context.getString(R.string.beam_range_bpm, data.min, data.max))
+                BeamHero("${data.latest}", context.getString(R.string.beam_unit_bpm), context.getString(R.string.beam_range_bpm, data.min, data.max))
                 BeamFill {
                     LightLineChart(
                         points = data.points,
@@ -93,7 +93,7 @@ class BeamHeartRateActivity : BeamDayActivity<HeartData.Day>() {
                 }
                 BeamStatGrid(
                     listOf(
-                        context.getString(R.string.beam_stat_latest, data.latest),
+                        context.getString(R.string.beam_stat_resting, data.resting),
                         context.getString(R.string.beam_stat_avg, data.avg),
                         context.getString(R.string.beam_stat_low, data.min),
                         context.getString(R.string.beam_stat_high, data.max),
