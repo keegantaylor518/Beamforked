@@ -238,7 +238,9 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
             val kind = ActivityKind.fromCode(summary.activityKind)
             val stored = runCatching { ActivitySummaryData.fromJson(summary.summaryData) }.getOrNull()
 
-            val parsed = runCatching {
+            val sample = nodomain.freeyourgadget.gadgetbridge.util.BeamSampleData.isSample(device)
+            // The sample watch stores its own figures; the test parser would replace them with random ones.
+            val parsed = if (sample) null else runCatching {
                 device.deviceCoordinator.getActivitySummaryParser(device, this).parseWorkout(summary, true)
             }.getOrNull()
             val data = parsed?.data ?: stored ?: ActivitySummaryData()
@@ -248,7 +250,8 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
             var workoutCharts: List<WorkoutChart> = parsed?.charts ?: emptyList()
             var route = emptyList<Pair<Double, Double>>()
             runCatching {
-                val track = device.deviceCoordinator.getActivityTrackProvider(device, this)?.getActivityTrack(summary)
+                val track = if (sample) nodomain.freeyourgadget.gadgetbridge.util.BeamSampleData.track(summary)
+                    else device.deviceCoordinator.getActivityTrackProvider(device, this)?.getActivityTrack(summary)
                 val points = track?.allPoints
                 if (track != null && !points.isNullOrEmpty()) {
                     route = points.mapNotNull { it.location }
