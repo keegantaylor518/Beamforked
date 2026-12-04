@@ -12,7 +12,7 @@ import nodomain.freeyourgadget.gadgetbridge.activities.workouts.WorkoutListActiv
 import nodomain.freeyourgadget.gadgetbridge.impl.GBDevice
 import nodomain.freeyourgadget.gadgetbridge.model.ActivityKind
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightMetric
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightMetricRow
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightBoardBlock
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTheme
 import nodomain.freeyourgadget.gadgetbridge.widgets.GBWidget
 import nodomain.freeyourgadget.gadgetbridge.widgets.WidgetActions
@@ -51,7 +51,7 @@ object WorkoutsWidget : GBWidget<WorkoutsWidget.Data> {
     override fun bind(view: View, config: WidgetConfig, data: Data) {
         val metric = metric(view.context, data, config.title(view.context, this))
         (view as ComposeView).setContent {
-            LightTheme { LightMetricRow(metric) }
+            LightTheme { LightBoardBlock(metric) }
         }
     }
 

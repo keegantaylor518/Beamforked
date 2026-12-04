@@ -1,0 +1,149 @@
+package nodomain.freeyourgadget.gadgetbridge.activities.beam
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import nodomain.freeyourgadget.gadgetbridge.GBApplication
+import nodomain.freeyourgadget.gadgetbridge.R
+import nodomain.freeyourgadget.gadgetbridge.activities.AbstractGBActivity
+import nodomain.freeyourgadget.gadgetbridge.impl.GBDevice
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamDetailScaffold
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightDateStepper
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightStateMessage
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTheme
+import nodomain.freeyourgadget.gadgetbridge.util.kotlin.getParcelableCompat
+import org.slf4j.LoggerFactory
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+
+/** One calendar day, local time. */
+data class BeamDay(val startMillis: Long) {
+    val startTs: Int get() = (startMillis / 1000).toInt()
+    val endTs: Int get() = startTs + 24 * 3600 - 1
+    val isToday: Boolean get() = startMillis == today().startMillis
+
+    fun plusDays(n: Int) = BeamDay(Calendar.getInstance().apply {
+        timeInMillis = startMillis
+        add(Calendar.DAY_OF_MONTH, n)
+    }.timeInMillis)
+
+    fun label(context: Context): String =
+        if (isToday) context.getString(R.string.beam_today)
+        else SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(startMillis)
+
+    companion object {
+        fun today() = of(System.currentTimeMillis())
+
+        fun of(millis: Long) = BeamDay(Calendar.getInstance().apply {
+            timeInMillis = millis
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis)
+    }
+}
+
+/**
+ * Shared frame for Beam's detail screens: back + title, a ‹ day › stepper, and content loaded
+ * off the main thread for the selected day.
+ */
+abstract class BeamDayActivity<T : Any> : AbstractGBActivity() {
+    protected lateinit var device: GBDevice
+    private var day by mutableStateOf(BeamDay.today())
+    private var data by mutableStateOf<T?>(null)
+    private var error by mutableStateOf(false)
+    private var job: Job? = null
+
+    @StringRes
+    protected abstract fun titleRes(): Int
+
+    /** Runs on a background thread. */
+    protected abstract fun load(day: BeamDay): T
+
+    protected open fun dayTitle(day: BeamDay): String = day.label(this)
+    protected open fun daySubtitle(day: BeamDay, data: T?): String? = null
+
+    @Composable
+    protected abstract fun Content(data: T)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        supportActionBar?.hide()
+        val fromIntent = intent.getParcelableCompat<GBDevice>(GBDevice.EXTRA_DEVICE)
+        val found = fromIntent ?: GBApplication.app().deviceManager.devices.firstOrNull()
+        if (found == null) {
+            finish()
+            return
+        }
+        device = found
+        val ts = intent.getIntExtra(EXTRA_TIMESTAMP, 0)
+        if (ts > 0) day = BeamDay.of(ts * 1000L)
+
+        setContentView(ComposeView(this).apply {
+            setContent {
+                LightTheme {
+                    BeamDetailScaffold(
+                        title = getString(titleRes()),
+                        onBack = { finish() },
+                        header = {
+                            LightDateStepper(
+                                title = dayTitle(day),
+                                subtitle = daySubtitle(day, data),
+                                canGoForward = !day.isToday,
+                                onPrevious = { select(day.plusDays(-1)) },
+                                onNext = { select(day.plusDays(1)) },
+                                onToday = { select(BeamDay.today()) },
+                            )
+                        },
+                    ) {
+                        val current = data
+                        when {
+                            error -> LightStateMessage(getString(R.string.beam_load_error))
+                            current == null -> LightStateMessage(getString(R.string.beam_loading))
+                            else -> Content(current)
+                        }
+                    }
+                }
+            }
+        })
+        select(day)
+    }
+
+    private fun select(newDay: BeamDay) {
+        day = newDay
+        data = null
+        error = false
+        job?.cancel()
+        job = lifecycleScope.launch {
+            try {
+                data = withContext(Dispatchers.IO) { load(newDay) }
+            } catch (e: Exception) {
+                LOG.error("Failed to load {}", javaClass.simpleName, e)
+                error = true
+            }
+        }
+    }
+
+    companion object {
+        private val LOG = LoggerFactory.getLogger(BeamDayActivity::class.java)
+        const val EXTRA_TIMESTAMP = "beam_timestamp"
+
+        fun intent(context: Context, cls: Class<*>, device: GBDevice?, timestamp: Int): Intent =
+            Intent(context, cls)
+                .putExtra(GBDevice.EXTRA_DEVICE, device)
+                .putExtra(EXTRA_TIMESTAMP, timestamp)
+    }
+}

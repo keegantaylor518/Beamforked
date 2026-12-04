@@ -16,6 +16,7 @@ object SleepWidget : GaugeWidget<SleepWidget.Data>() {
     override val label = R.string.menuitem_sleep
     override val icon = R.drawable.ic_activity_sleep
     override val chartTab = "sleep"
+    override val beamScreen = nodomain.freeyourgadget.gadgetbridge.activities.beam.BeamSleepActivity::class.java
 
     override fun isSupportedBy(device: GBDevice): Boolean =
         device.deviceCoordinator.supportsSleepMeasurement(device)

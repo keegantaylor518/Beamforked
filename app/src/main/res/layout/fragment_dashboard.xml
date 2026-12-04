@@ -11,7 +11,7 @@
     <androidx.compose.ui.platform.ComposeView
         android:id="@+id/dashboard_light_header"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="wrap_content"
         android:background="?attr/datestep_row_bg" />
 
     <FrameLayout

@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import nodomain.freeyourgadget.gadgetbridge.R
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightDateStepper
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTheme
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBar
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBarAction
@@ -45,21 +46,12 @@ private fun DashboardLightHeaderContent(
     onNextDay: () -> Unit,
 ) {
     LightTheme {
-        val context = LocalContext.current
-        LightTopBar(
-            leftAction = LightTopBarAction(
-                context.getString(R.string.light_action_previous_short),
-                context.getString(R.string.datestep_prev_day),
-                onPreviousDay,
-            ),
-            center = LightTopBarCenter.Text(state.date),
-            rightAction = LightTopBarAction(
-                context.getString(R.string.light_action_next_short),
-                context.getString(R.string.datestep_next_day),
-                onClick = if (state.canGoForward) onNextDay else null,
-                enabled = state.canGoForward,
-            ),
-            modifier = Modifier.fillMaxWidth(),
+        LightDateStepper(
+            title = state.date,
+            subtitle = null,
+            canGoForward = state.canGoForward,
+            onPrevious = onPreviousDay,
+            onNext = onNextDay,
         )
     }
 }

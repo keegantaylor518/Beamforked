@@ -6258,4 +6258,20 @@
     <string name="beam_menu_sample_data">Load sample data</string>
     <string name="beam_menu_sample_data_detail">Debug only: a test watch with generated stats</string>
     <string name="beam_sample_data_loaded">Sample watch added</string>
+    <string name="beam_today">Today</string>
+    <string name="beam_last_night">Last night</string>
+    <string name="beam_loading">Loading…</string>
+    <string name="beam_load_error">Couldn\'t load this day</string>
+    <string name="beam_no_sleep">No sleep recorded for this night</string>
+    <string name="beam_sleep_score">Sleep score %d</string>
+    <string name="beam_stages">Stages</string>
+    <string name="beam_stage_deep">Deep</string>
+    <string name="beam_stage_light">Light</string>
+    <string name="beam_stage_rem">REM</string>
+    <string name="beam_stage_awake">Awake</string>
+    <string name="beam_heart_rate_asleep">Heart rate asleep</string>
+    <string name="beam_average">Average</string>
+    <string name="beam_lowest">Lowest</string>
+    <string name="beam_highest">Highest</string>
+    <string name="beam_last_7_nights">Last 7 nights, hours</string>
 </resources>

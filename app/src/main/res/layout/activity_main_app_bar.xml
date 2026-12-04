@@ -12,13 +12,13 @@
     <com.google.android.material.appbar.AppBarLayout
          android:id="@+id/appbarlayout"
          android:layout_width="match_parent"
-         android:layout_height="@dimen/light_bar_height"
+         android:layout_height="wrap_content"
         app:layout_constraintTop_toTopOf="parent">
 
         <androidx.compose.ui.platform.ComposeView
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/light_bar_height"
+            android:layout_height="wrap_content"
             android:background="?attr/main_bar_bg" />
 
     </com.google.android.material.appbar.AppBarLayout>

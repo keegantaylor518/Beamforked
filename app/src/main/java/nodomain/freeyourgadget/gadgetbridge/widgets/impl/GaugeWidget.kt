@@ -12,7 +12,7 @@ import androidx.core.text.toSpannable
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightMetric
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightMetricRow
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightBoardBlock
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTheme
 import nodomain.freeyourgadget.gadgetbridge.R
 import nodomain.freeyourgadget.gadgetbridge.activities.dashboard.GaugeDrawer
@@ -57,12 +57,25 @@ abstract class GaugeWidget<D> : GBWidget<D> {
         val progress = metric.progress?.takeIf { it.isFinite() && it >= 0f }?.coerceIn(0f, 1f)
         (view as ComposeView).setContent {
             LightTheme {
-                LightMetricRow(metric.copy(progress = progress))
+                LightBoardBlock(metric.copy(progress = progress), tappable = chartTab != null || beamScreen != null)
             }
         }
     }
 
+    /**
+     * Beam's own Light detail screen for this stat, opened instead of the stock chart when set.
+     */
+    protected open val beamScreen: Class<out nodomain.freeyourgadget.gadgetbridge.activities.beam.BeamDayActivity<*>>? = null
+
     final override fun onClick(view: View, config: WidgetConfig, timestamp: Int) {
+        beamScreen?.let { screen ->
+            WidgetActions.chooseDevice(view.context, config, this) { device ->
+                view.context.startActivity(
+                    nodomain.freeyourgadget.gadgetbridge.activities.beam.BeamDayActivity.intent(view.context, screen, device, timestamp)
+                )
+            }
+            return
+        }
         val tab = chartTab ?: return
         WidgetActions.openChart(view.context, config, this, tab, label, chartMode, timestamp)
     }
