@@ -300,14 +300,7 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
         val nextId: Long?,
         val routeLines: List<String>,
     ) {
-        /** What the MORE list offers, in order. */
-        val pages: List<View> = listOfNotNull(
-            if (route.size > 1) View.ROUTE else null,
-            if (strength != null) View.SETS else null,
-            if (tables.isNotEmpty()) View.SPLITS else null,
-            if (charts.isNotEmpty()) View.CHARTS else null,
-            if (groups.isNotEmpty()) View.DETAILS else null,
-        )
+        val hasDetails: Boolean get() = strength != null || tables.isNotEmpty() || charts.isNotEmpty() || groups.isNotEmpty()
     }
 
     private var workoutId = -1L
@@ -325,16 +318,17 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
 
     override fun title(data: Data?): String = when {
         data == null -> getString(R.string.beam_board_workouts)
-        page == View.SUMMARY || page == View.MORE -> data.name?.takeIf { it.isNotBlank() } ?: data.kind.getLabel(this)
+        page == View.SUMMARY -> data.name?.takeIf { it.isNotBlank() } ?: data.kind.getLabel(this)
         else -> getString(page.label)
     }
 
-    override fun scrolls(data: Data, view: Int) = View.entries[view] !in setOf(View.SUMMARY, View.ROUTE, View.MORE)
+    override fun scrolls(data: Data, view: Int) = View.entries[view] == View.DETAILS
 
     // Same frame as the day pages: the corner word opens more, the bottom bar steps through time
     // (here, from workout to workout) and says when this one was.
     override fun corner(data: Data): LightTopBarAction? =
-        if (page != View.SUMMARY) null else LightTopBarAction(getString(R.string.beam_view_more), onClick = { show(View.MORE) })
+        if (page != View.SUMMARY || !data.hasDetails) null
+        else LightTopBarAction(getString(R.string.beam_view_details), onClick = { show(View.DETAILS) })
 
     override fun bottom(data: Data): (@Composable () -> Unit)? =
         if (page != View.SUMMARY) null else {
@@ -348,11 +342,8 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
             }
         }
 
-    override fun back(): Boolean = when (page) {
-        View.SUMMARY -> false
-        View.MORE -> { show(View.SUMMARY); true }
-        else -> { show(View.MORE); true }
-    }
+    // One level: Details and the full-screen route both go straight back to the summary.
+    override fun back(): Boolean = if (page == View.SUMMARY) false else { show(View.SUMMARY); true }
 
     private fun open(id: Long) {
         workoutId = id
@@ -599,49 +590,67 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
                 }
                 BeamFigures(data.lines)
             }
-            View.MORE -> {
-                data.pages.forEach { p -> BeamListItem(getString(p.label), { show(p) }) }
-            }
             View.ROUTE -> {
                 BeamFill { LightRouteMap(data.route, Modifier.weight(1f), height = FILL) }
                 BeamFigures(data.routeLines)
             }
-            View.SETS -> data.strength?.exercises?.forEach { ex ->
-                LightGroupLabel(ex.name)
-                LightTable(
-                    listOf(getString(R.string.beam_set), getString(R.string.beam_load), getString(R.string.beam_time)),
-                    ex.sets,
-                )
+            // Everything past the summary on one scrolling page, most useful first: sets or
+            // splits, each chart with its figures, then every remaining figure.
+            View.DETAILS -> {
+                data.strength?.exercises?.forEach { ex ->
+                    LightGroupLabel(ex.name)
+                    LightTable(
+                        listOf(getString(R.string.beam_set), getString(R.string.beam_load), getString(R.string.beam_time)),
+                        ex.sets,
+                    )
+                }
+                data.tables.forEach { table ->
+                    LightGroupLabel(getString(R.string.beam_view_splits))
+                    val (header, rows) = compactSplits(table)
+                    LightTable(header, rows)
+                }
+                data.charts.forEach { chart ->
+                    LightGroupLabel(chart.title)
+                    LightLineChart(
+                        points = chart.points,
+                        from = 0,
+                        to = length,
+                        min = chart.min,
+                        max = chart.max,
+                        axisLabels = emptyList(),
+                        height = 100.dp,
+                        maxGap = 300,
+                        yLabels = chart.yLabels,
+                        yLabelWidth = 64.dp,
+                    )
+                    val figures = listOfNotNull(chart.average?.let {
+                        if (it.endsWith(" bpm")) getString(R.string.beam_stat_avg_bpm_s, it.removeSuffix(" bpm")) else getString(R.string.beam_stat_average, it)
+                    }) + (chart.zones?.map { (name, time, _) -> "$time ${name.lowercase()}" } ?: emptyList())
+                    Spacer(Modifier.height(BeamSpace.line()))
+                    BeamStatGrid(figures)
+                }
+                val figures = data.groups.flatMap { g -> g.rows.map { (label, value) -> "$value ${statWord(label)}" } }
+                if (figures.isNotEmpty()) {
+                    LightGroupLabel(getString(R.string.beam_all_figures))
+                    BeamStatGrid(figures)
+                }
             }
-            View.SPLITS -> data.tables.forEach { table ->
-                LightGroupLabel(table.title)
-                LightTable(table.header, table.rows)
-            }
-            View.CHARTS -> data.charts.forEach { chart ->
-                LightGroupLabel(chart.title)
-                LightLineChart(
-                    points = chart.points,
-                    from = 0,
-                    to = length,
-                    min = chart.min,
-                    max = chart.max,
-                    axisLabels = emptyList(),
-                    maxGap = 300,
-                    yLabels = chart.yLabels,
-                    yLabelWidth = 64.dp,
-                )
-                val figures = listOfNotNull(chart.average?.let {
-                    if (it.endsWith(" bpm")) getString(R.string.beam_stat_avg_bpm_s, it.removeSuffix(" bpm")) else getString(R.string.beam_stat_average, it)
-                }) +
-                    (chart.zones?.map { (name, time, _) -> "$time ${name.lowercase()}" } ?: emptyList())
-                Spacer(Modifier.height(BeamSpace.line()))
-                BeamStatGrid(figures)
-            }
-            View.DETAILS -> data.groups.forEach { group ->
-                LightGroupLabel(group.title)
-                group.rows.forEach { (label, value) -> LightStatRow(label, value) }
-            }
+            else -> Unit
         }
+    }
+
+    /**
+     * Splits read best as three columns (split, pace, bpm), which fit the width as a table. When
+     * the watch recorded both a pace (or speed) and a heart rate, keep just those; otherwise the
+     * full table is shown and falls back to blocks if it's wide.
+     */
+    private fun compactSplits(table: Table): Pair<List<String>, List<List<String>>> {
+        val pace = table.header.indexOfFirst { it.contains("pace", true) }.takeIf { it > 0 }
+            ?: table.header.indexOfFirst { it.contains("speed", true) }.takeIf { it > 0 }
+        val heart = table.header.indexOfFirst { it.contains("heart", true) || it.contains("hr", true) }.takeIf { it > 0 }
+        if (pace == null || heart == null) return table.header to table.rows
+        return listOf("#", table.header[pace], getString(R.string.beam_unit_bpm)) to
+            table.rows.map { r -> listOf(r.getOrElse(0) { "" }, r.getOrElse(pace) { "" }, r.getOrElse(heart) { "" }.removeSuffix(" bpm")) }
     }
 
     companion object {

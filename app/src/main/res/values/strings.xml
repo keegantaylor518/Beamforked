@@ -6379,7 +6379,7 @@
     <string name="beam_view_sets">Sets</string>
     <string name="beam_view_splits">Splits</string>
     <string name="beam_view_charts">Charts</string>
-    <string name="beam_view_details">All figures</string>
+    <string name="beam_view_details">Details</string>
     <string name="beam_word_avg">avg</string>
     <string name="beam_word_max">max</string>
     <string name="beam_stat_up">%s up</string>
@@ -6422,4 +6422,5 @@
     <string name="beam_asleep">Asleep</string>
     <string name="beam_latest_at">Latest at %s</string>
     <string name="beam_stat_avg_bpm_s">%s avg bpm</string>
+    <string name="beam_all_figures">All figures</string>
 </resources>
