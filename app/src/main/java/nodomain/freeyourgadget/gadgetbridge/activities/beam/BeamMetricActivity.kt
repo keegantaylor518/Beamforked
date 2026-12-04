@@ -63,6 +63,16 @@ class BeamMetricActivity : BeamDayActivity<BeamMetricActivity.Data>() {
 
     override fun titleRes() = widget?.label ?: R.string.app_name
 
+    private val weeksOnly get() = !(widget === StepsWidget || widget === DistanceWidget)
+
+    // Slow stats (weight, VO2 max) are read by the week, so ‹ › move a week at a time.
+    override fun stepDays() = if (weeksOnly) 7 else 1
+
+    override fun dayTitle(day: BeamDay): String = if (!weeksOnly) day.label(this) else {
+        val fmt = SimpleDateFormat("MMM d", Locale.getDefault())
+        if (day.isToday) getString(R.string.beam_this_week) else "${fmt.format(day.plusDays(-6).startMillis)} – ${fmt.format(day.startMillis)}"
+    }
+
     override fun views(): List<Int> =
         if (widget === StepsWidget || widget === DistanceWidget) listOf(R.string.beam_view_day, R.string.beam_view_week)
         else listOf(R.string.beam_view_week)
@@ -116,7 +126,8 @@ class BeamMetricActivity : BeamDayActivity<BeamMetricActivity.Data>() {
             return BeamMessage(context.getString(R.string.beam_no_data_week))
         }
         val (number, unit) = split(metric.value, data.title)
-        BeamHero(number, unit, metric.target?.let { context.getString(R.string.beam_of_goal, it) } ?: metric.detail)
+        // The title already names the stat; only a real unit (km, kg, %) goes beside the number.
+        BeamHero(number, unit?.takeUnless { it == data.title.uppercase() }, metric.target?.let { context.getString(R.string.beam_of_goal, it) } ?: metric.detail)
 
         val hourly = data.hourly
         if (!isWeek && hourly != null) {
@@ -144,6 +155,7 @@ class BeamMetricActivity : BeamDayActivity<BeamMetricActivity.Data>() {
                 labels = data.days.map { d -> d.metric?.takeIf { d.number != null }?.let { split(it.value, data.title).first } ?: "–" },
                 modifier = Modifier.weight(1f),
                 height = FILL,
+                zeroBased = false,
             )
         }
         BeamStatGrid(weekStats(context, data, unit))
@@ -186,7 +198,8 @@ class BeamMetricActivity : BeamDayActivity<BeamMetricActivity.Data>() {
         fun split(value: String, label: String): Pair<String, String?> {
             val m = NUMBER.find(value.trim()) ?: return value to null
             val rest = m.groupValues[2].trim()
-            return m.groupValues[1] to (rest.ifBlank { label }).uppercase()
+            // "42.0" → "42": a trailing .0 is noise on a screen this small.
+            return m.groupValues[1].replace(Regex("""(?<=\d)[.,]0$"""), "") to (rest.ifBlank { label }).uppercase()
         }
 
         /** A number for the bars: "7:42" → 7.7, "8,432" → 8432, "72.4 kg" → 72.4, "—" → null. */

@@ -82,6 +82,9 @@ abstract class BeamDayActivity<T : Any> : AbstractGBActivity(), nodomain.freeyou
 
     protected open fun dayTitle(day: BeamDay): String = day.label(this)
 
+    /** How far ‹ › move: a day, or a week on screens that only show weeks. */
+    protected open fun stepDays(): Int = 1
+
     /** The views the corner word cycles through; index 0 is the day itself. */
     protected open fun views(): List<Int> = listOf(R.string.beam_view_day, R.string.beam_view_week)
 
@@ -118,8 +121,8 @@ abstract class BeamDayActivity<T : Any> : AbstractGBActivity(), nodomain.freeyou
                             BeamBottomBar(
                                 label = dayTitle(day),
                                 onLabel = { select(BeamDay.today()) },
-                                onPrevious = { select(day.plusDays(-1)) },
-                                onNext = { select(day.plusDays(1)) },
+                                onPrevious = { select(day.plusDays(-stepDays())) },
+                                onNext = { select(minOf(day.plusDays(stepDays()), BeamDay.today(), compareBy { it.startMillis })) },
                                 nextEnabled = !day.isToday,
                             )
                         },

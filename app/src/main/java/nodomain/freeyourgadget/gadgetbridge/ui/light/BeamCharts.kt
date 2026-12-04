@@ -143,10 +143,16 @@ fun LightWeekBars(
     modifier: Modifier = Modifier,
     ranges: List<Pair<Float, Float>>? = null,
     height: Dp = BeamSizes.week,
+    /** False to scale from just under the lowest value, for stats that barely move day to day. */
+    zeroBased: Boolean = true,
 ) {
     val content = LightThemeTokens.colors.content
     val faint = LightThemeTokens.colors.contentSecondary.copy(alpha = 0.45f)
     val top = (ranges?.maxOfOrNull { it.second } ?: values.maxOrNull() ?: 1f).coerceAtLeast(1f)
+    val present = values.filter { it > 0f }
+    // Floor a little below the lowest day so the lowest bar is short but still there.
+    val floor = if (zeroBased || present.isEmpty()) 0f
+        else (present.min() - ((top - present.min()).takeIf { it > 0f } ?: (top * 0.1f)) * 0.5f).coerceAtLeast(0f)
     Column(modifier.fillMaxWidth().padding(horizontal = beamInset())) {
         Canvas(Modifier.fillMaxWidth().then(if (height == Dp.Unspecified) Modifier.weight(1f) else Modifier.height(height))) {
             val slot = size.width / values.size
@@ -161,7 +167,8 @@ fun LightWeekBars(
                     val y1 = size.height - lo / top * size.height
                     drawRect(color, Offset(left, y0), Size(barW, (y1 - y0).coerceAtLeast(2f)))
                 } else {
-                    val h = values[i] / top * size.height
+                    if (values[i] <= 0f) return@forEach
+                    val h = ((values[i] - floor) / (top - floor).coerceAtLeast(1e-3f)).coerceIn(0.04f, 1f) * size.height
                     drawRect(color, Offset(left, size.height - h), Size(barW, h))
                 }
             }

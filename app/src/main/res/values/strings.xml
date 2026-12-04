@@ -6398,4 +6398,5 @@
     <string name="beam_stat_high_s">%s high</string>
     <string name="beam_stat_low_s">%s low</string>
     <string name="beam_stat_days_s">%d days recorded</string>
+    <string name="beam_this_week">This week</string>
 </resources>
