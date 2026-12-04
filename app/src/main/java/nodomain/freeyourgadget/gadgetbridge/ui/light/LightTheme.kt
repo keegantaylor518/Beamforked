@@ -35,6 +35,14 @@ data class LightTypography(
     val detail: TextStyle,
     /** LightOS "fine": top bar titles and text buttons. */
     val fine: TextStyle = button,
+    /** Beam: the one big number on a detail screen. */
+    val hero: TextStyle = title,
+    /** Beam: the numbers on the board. */
+    val listNumber: TextStyle = heading,
+    /** Beam: units and labels beside numbers, small tracked capitals (like Timer's "SEC"). */
+    val caps: TextStyle = detail,
+    /** Beam: bottom-bar and top-bar words, tracked capitals. */
+    val bar: TextStyle = button,
 )
 
 object LightThemeColors {
@@ -88,6 +96,11 @@ private fun rememberLightTypography(): LightTypography {
         detail = TextStyle(fontSize = scaled(20f), fontFamily = fontFamily, fontWeight = FontWeight.Normal, lineHeight = scaled(29f)),
         // Values from the Light SDK typography table (LightOS style/index.ts, LP3).
         fine = TextStyle(fontSize = scaled(25f), fontFamily = fontFamily, fontWeight = FontWeight.Normal, letterSpacing = scaled(0.75f), lineHeight = scaled(28.75f)),
+        // Beam's scale (see the 0.10 mockups): five sizes in all, with body = copy.
+        hero = TextStyle(fontSize = scaled(93f), fontFamily = fontFamily, fontWeight = FontWeight.Light, letterSpacing = scaled(-1.5f), lineHeight = scaled(96f)),
+        listNumber = TextStyle(fontSize = scaled(56f), fontFamily = fontFamily, fontWeight = FontWeight.Light, lineHeight = scaled(60f)),
+        caps = TextStyle(fontSize = scaled(16.5f), fontFamily = fontFamily, fontWeight = FontWeight.Medium, letterSpacing = scaled(3f), lineHeight = scaled(20f)),
+        bar = TextStyle(fontSize = scaled(25f), fontFamily = fontFamily, fontWeight = FontWeight.Medium, letterSpacing = scaled(3.75f), lineHeight = scaled(29f)),
     )
 }
 

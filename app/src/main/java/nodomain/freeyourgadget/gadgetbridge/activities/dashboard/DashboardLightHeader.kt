@@ -10,7 +10,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import nodomain.freeyourgadget.gadgetbridge.R
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightDateStepper
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamBottomBar
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTheme
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBar
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBarAction
@@ -31,10 +31,11 @@ object DashboardLightHeader {
         state: DashboardLightHeaderState,
         onPreviousDay: () -> Unit,
         onNextDay: () -> Unit,
+        onCalendar: () -> Unit,
     ) {
         view.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         view.setContent {
-            DashboardLightHeaderContent(state, onPreviousDay, onNextDay)
+            DashboardLightHeaderContent(state, onPreviousDay, onNextDay, onCalendar)
         }
     }
 }
@@ -44,14 +45,15 @@ private fun DashboardLightHeaderContent(
     state: DashboardLightHeaderState,
     onPreviousDay: () -> Unit,
     onNextDay: () -> Unit,
+    onCalendar: () -> Unit,
 ) {
     LightTheme {
-        LightDateStepper(
-            title = state.date,
-            subtitle = null,
-            canGoForward = state.canGoForward,
+        BeamBottomBar(
+            label = state.date,
+            onLabel = onCalendar,
             onPrevious = onPreviousDay,
             onNext = onNextDay,
+            nextEnabled = state.canGoForward,
         )
     }
 }

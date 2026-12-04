@@ -8,15 +8,10 @@
     android:orientation="vertical"
     tools:context=".activities.DashboardFragment">
 
-    <androidx.compose.ui.platform.ComposeView
-        android:id="@+id/dashboard_light_header"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="?attr/datestep_row_bg" />
-
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/dashboard_recyclerview"
@@ -32,4 +27,10 @@
             android:background="?attr/bar_shade"
             android:visibility="gone" />
     </FrameLayout>
+
+    <!-- LightOS bottom bar: ‹ TODAY ›, tap the day for the calendar. -->
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/dashboard_light_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
 </LinearLayout>

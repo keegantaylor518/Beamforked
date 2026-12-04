@@ -45,14 +45,9 @@ object LightMainNavigation {
             LightTheme {
                 val context = androidx.compose.ui.platform.LocalContext.current
                 LightTopBar(
-                    leftAction = if (dashboard) {
-                        LightTopBarAction(
-                            label = "",
-                            contentDescription = context.getString(R.string.menuitem_calendar),
-                            onClick = onCalendar::run,
-                            iconRes = R.drawable.ic_lightos_calendar,
-                        )
-                    } else LightTopBarBackAction(context.getString(R.string.beam_board), onBack::run),
+                    // The calendar moved to the board's bottom bar (tap the day).
+                    leftAction = if (dashboard) null
+                    else LightTopBarBackAction(context.getString(R.string.beam_board), onBack::run),
                     center = LightTopBarCenter.Text(
                         context.getString(if (dashboard) R.string.app_name else R.string.beam_menu_devices),
                     ),

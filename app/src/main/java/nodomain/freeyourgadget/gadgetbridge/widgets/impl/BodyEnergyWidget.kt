@@ -95,7 +95,7 @@ object BodyEnergyWidget : GaugeWidget<BodyEnergyWidget.Data>() {
             if (data.value < 0) return LightMetric(title, context.getString(R.string.stats_empty_value))
             return LightMetric(
                 label = title,
-                value = context.getString(R.string.body_energy_percentage, data.value),
+                value = data.value.toString(),
                 progress = (data.value / 100f).coerceIn(0f, 1f),
             )
         }

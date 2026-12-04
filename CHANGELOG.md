@@ -2,6 +2,15 @@
 
 <!-- For contributors: do not modify this file - the project maintainers will update it as needed -->
 
+#### Beam 0.10.0
+LightOS look, taken from Light's own tools and the Light SDK.
+* One type scale everywhere: a big light number per screen with its unit in small tracked capitals, every other line in Copy, stat lines number first ("1:12 deep", "8.4 km").
+* Detail screens fill the screen instead of scrolling: the number on top, the graphic stretching through the middle, the figures at the bottom, no empty band above the bottom bar.
+* Days are stepped in the bottom bar (‹ TODAY ›); the word in the top-right corner switches views (DAY, WEEK, ZONES). On the board, tap the day for the calendar.
+* Workouts: the summary is the route (or the exercises, or heart rate) with its figures; SETS, SPLITS, CHARTS and DETAILS are views from the corner; ‹ › steps to the previous or next workout.
+* No dividers, no ›, no color. Sleep stages read by lane, stress by height, zones by length.
+* Menu, Settings, Watch and Calendar are plain uppercase lists, LightOS style.
+
 #### Beam 0.9.0
 First Beam release: a read-only health app for the Light Phone, built on Gadgetbridge Light.
 * One screen, the board: Sleep, Heart rate, Body Battery, Stress and Workouts, with a single Menu for sync, the watch, the board and settings.

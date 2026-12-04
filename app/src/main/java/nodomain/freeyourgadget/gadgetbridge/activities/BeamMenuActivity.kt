@@ -3,19 +3,23 @@ package nodomain.freeyourgadget.gadgetbridge.activities
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import nodomain.freeyourgadget.gadgetbridge.activities.beam.BeamWorkoutsActivity
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamListItem
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamScreen
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightText
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTextVariant
+import nodomain.freeyourgadget.gadgetbridge.ui.light.lightGridUnitsAsDp
 import androidx.compose.ui.platform.ComposeView
 import nodomain.freeyourgadget.gadgetbridge.BuildConfig
 import nodomain.freeyourgadget.gadgetbridge.GBApplication
 import nodomain.freeyourgadget.gadgetbridge.R
 import nodomain.freeyourgadget.gadgetbridge.model.RecordedDataTypes
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightRow
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightScrollContainer
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTheme
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBar
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBarBackAction
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBarCenter
 import nodomain.freeyourgadget.gadgetbridge.util.BeamSampleData
 import nodomain.freeyourgadget.gadgetbridge.util.GB
 
@@ -30,45 +34,43 @@ class BeamMenuActivity : AbstractGBActivity(), nodomain.freeyourgadget.gadgetbri
         setContentView(ComposeView(this).apply {
             setContent {
                 LightTheme {
-                    Column(Modifier) {
-                        LightTopBar(
-                            leftAction = LightTopBarBackAction(getString(R.string.beam_board)) { finish() },
-                            center = LightTopBarCenter.Text(getString(R.string.beam_menu)),
-                        )
-                        LightScrollContainer(Modifier.weight(1f)) {
-                            LightRow(
-                                getString(R.string.beam_menu_sync),
-                                getString(R.string.beam_menu_sync_detail),
-                                onClick = ::sync,
+                    val watch = GBApplication.app().deviceManager.devices.firstOrNull()
+                    val status = when {
+                        watch == null -> getString(R.string.beam_no_watch)
+                        watch.isConnected -> "${watch.aliasOrName} · ${getString(R.string.beam_status_connected)}"
+                        else -> "${watch.aliasOrName} · ${getString(R.string.beam_status_offline)}"
+                    }
+                    BeamScreen(
+                        title = getString(R.string.beam_menu),
+                        onBack = { finish() },
+                        bottom = {
+                            LightText(
+                                status,
+                                LightTextVariant.Fine,
+                                Modifier.fillMaxWidth().height(4f.lightGridUnitsAsDp()).wrapContentHeight(),
+                                secondary = true,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
                             )
-                            LightRow(
-                                getString(R.string.beam_menu_devices),
-                                getString(R.string.beam_menu_devices_detail),
-                                onClick = { finishWith(RESULT_DEVICES) },
-                            )
-                            LightRow(
-                                getString(R.string.beam_menu_edit_board),
-                                getString(R.string.beam_menu_edit_board_detail),
-                                onClick = {
-                                    startActivity(Intent(this@BeamMenuActivity, DashboardPreferencesActivity::class.java))
-                                },
-                            )
-                            LightRow(
-                                getString(R.string.action_settings),
-                                onClick = {
-                                    startActivity(Intent(this@BeamMenuActivity, LightSettingsActivity::class.java))
-                                },
-                            )
-                            if (BuildConfig.DEBUG) {
-                                LightRow(
-                                    getString(R.string.beam_menu_sample_data),
-                                    getString(R.string.beam_menu_sample_data_detail),
-                                    onClick = {
-                                        BeamSampleData.load(this@BeamMenuActivity)
-                                        finishWith(RESULT_REFRESH)
-                                    },
-                                )
-                            }
+                        },
+                    ) {
+                        // LightOS menu: plain uppercase words, nothing else.
+                        BeamListItem(getString(R.string.beam_menu_sync), ::sync)
+                        BeamListItem(getString(R.string.beam_board_workouts), {
+                            startActivity(Intent(this@BeamMenuActivity, BeamWorkoutsActivity::class.java))
+                        })
+                        BeamListItem(getString(R.string.beam_menu_devices), { finishWith(RESULT_DEVICES) })
+                        BeamListItem(getString(R.string.beam_menu_edit_board), {
+                            startActivity(Intent(this@BeamMenuActivity, DashboardPreferencesActivity::class.java))
+                        })
+                        BeamListItem(getString(R.string.action_settings), {
+                            startActivity(Intent(this@BeamMenuActivity, LightSettingsActivity::class.java))
+                        })
+                        if (BuildConfig.DEBUG) {
+                            BeamListItem(getString(R.string.beam_menu_sample_data), {
+                                BeamSampleData.load(this@BeamMenuActivity)
+                                finishWith(RESULT_REFRESH)
+                            })
                         }
                     }
                 }

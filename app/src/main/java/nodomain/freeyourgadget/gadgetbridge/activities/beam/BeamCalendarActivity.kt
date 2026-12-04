@@ -6,6 +6,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamBottomBar
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamScreen
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBarAction
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -58,42 +62,40 @@ class BeamCalendarActivity : AbstractGBActivity(), nodomain.freeyourgadget.gadge
         setContentView(ComposeView(this).apply {
             setContent {
                 LightTheme {
-                    Column(Modifier.fillMaxSize().background(LightThemeTokens.colors.background)) {
-                        LightTopBar(
-                            leftAction = LightTopBarBackAction(getString(R.string.beam_board)) { finish() },
-                            center = LightTopBarCenter.Text(getString(R.string.menuitem_calendar)),
-                        )
-                        val thisMonth = monthStart(System.currentTimeMillis())
-                        LightDateStepper(
-                            title = SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(month),
-                            subtitle = null,
-                            canGoForward = month < thisMonth,
-                            onPrevious = { month = shiftMonth(month, -1) },
-                            onNext = { month = shiftMonth(month, 1) },
-                        )
-                        MonthGrid()
-                        LightRow(getString(R.string.beam_today), onClick = { choose(BeamDay.today()) })
-                    }
+                    val thisMonth = monthStart(System.currentTimeMillis())
+                    BeamScreen(
+                        title = getString(R.string.menuitem_calendar),
+                        onBack = { finish() },
+                        corner = LightTopBarAction(getString(R.string.beam_today), onClick = { choose(BeamDay.today()) }),
+                        bottom = {
+                            BeamBottomBar(
+                                label = SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(month),
+                                onPrevious = { month = shiftMonth(month, -1) },
+                                onNext = { month = shiftMonth(month, 1) },
+                                nextEnabled = month < thisMonth,
+                            )
+                        },
+                    ) { MonthGrid() }
                 }
             }
         })
     }
 
     @androidx.compose.runtime.Composable
-    private fun MonthGrid() {
+    private fun androidx.compose.foundation.layout.ColumnScope.MonthGrid() {
         val cal = Calendar.getInstance()
         val firstDow = cal.firstDayOfWeek
         val letters = DateFormatSymbols.getInstance().shortWeekdays
         val today = BeamDay.today()
-        Column(Modifier.fillMaxWidth().padding(horizontal = beamInset()).padding(vertical = 8.dp)) {
-            Row(Modifier.fillMaxWidth()) {
+        // Weeks share the height between the bars, so the month fills the screen.
+        Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = beamInset())) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                 for (i in 0 until 7) {
                     val dow = (firstDow - 1 + i) % 7 + 1
                     LightText(
-                        letters[dow].take(1),
-                        LightTextVariant.Detail,
+                        letters[dow].take(1).uppercase(),
+                        LightTextVariant.Caps,
                         Modifier.weight(1f),
-                        secondary = true,
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -103,10 +105,10 @@ class BeamCalendarActivity : AbstractGBActivity(), nodomain.freeyourgadget.gadge
             val days = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
             val cells = lead + days
             for (week in 0 until (cells + 6) / 7) {
-                Row(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth().weight(1f)) {
                     for (col in 0 until 7) {
                         val n = week * 7 + col - lead + 1
-                        Box(Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
+                        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                             if (n in 1..days) {
                                 val day = BeamDay.of(Calendar.getInstance().apply {
                                     timeInMillis = month

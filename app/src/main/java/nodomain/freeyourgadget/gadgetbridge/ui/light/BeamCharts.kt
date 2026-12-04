@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -20,6 +21,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
+/** Pass as a chart's height to have it take the rest of a [BeamFill]. */
+val FILL: Dp = Dp.Unspecified
+
+private fun Modifier.chartHeight(height: Dp) = if (height == Dp.Unspecified) fillMaxHeight() else height(height)
 
 /**
  * Beam's chart primitives, drawn directly so they follow the Light rules: white data on black,
@@ -45,15 +51,15 @@ fun LightLineChart(
 ) {
     val content = LightThemeTokens.colors.content
     val rule = LightThemeTokens.colors.contentSecondary.copy(alpha = 0.3f)
+    val fills = height == Dp.Unspecified
     Column(modifier.fillMaxWidth().padding(horizontal = beamInset())) {
-        Row(verticalAlignment = Alignment.Top) {
-            Canvas(Modifier.weight(1f).height(height)) {
+        Row(if (fills) Modifier.weight(1f) else Modifier, verticalAlignment = Alignment.Top) {
+            Canvas(Modifier.weight(1f).chartHeight(height)) {
                 val span = (to - from).coerceAtLeast(1).toFloat()
                 val range = (max - min).takeIf { it > 0f } ?: 1f
                 fun x(t: Long) = (t - from) / span * size.width
                 fun y(v: Float) = size.height - (v - min).coerceIn(0f, range) / range * size.height
                 drawLine(rule, Offset(0f, size.height), Offset(size.width, size.height), 1f)
-                drawLine(rule, Offset(0f, 0f), Offset(size.width, 0f), 1f)
                 guide?.let {
                     drawLine(
                         rule.copy(alpha = 0.7f), Offset(0f, y(it)), Offset(size.width, y(it)), 1.5f,
@@ -85,12 +91,12 @@ fun LightLineChart(
                     if (run.size == 1) {
                         drawCircle(content, 2.5f, Offset(x(run[0].first), y(run[0].second)))
                     } else {
-                        drawPath(line, content, style = Stroke(width = 3f))
+                        drawPath(line, content, style = Stroke(width = 4f))
                     }
                 }
             }
             if (yLabels != null) {
-                Column(Modifier.width(yLabelWidth).height(height).padding(start = 6.dp)) {
+                Column(Modifier.width(yLabelWidth).chartHeight(height).padding(start = 6.dp)) {
                     LightText(yLabels.second, LightTextVariant.Detail, secondary = true)
                     Spacer(Modifier.weight(1f))
                     LightText(yLabels.first, LightTextVariant.Detail, secondary = true)
@@ -115,7 +121,7 @@ fun LightBarStrip(
 ) {
     val rule = LightThemeTokens.colors.contentSecondary.copy(alpha = 0.3f)
     Column(modifier.fillMaxWidth().padding(horizontal = beamInset())) {
-        Canvas(Modifier.fillMaxWidth().height(height)) {
+        Canvas(Modifier.fillMaxWidth().then(if (height == Dp.Unspecified) Modifier.weight(1f) else Modifier.height(height))) {
             val span = (to - from).coerceAtLeast(1).toFloat()
             drawLine(rule, Offset(0f, size.height), Offset(size.width, size.height), 1f)
             val w = (barSeconds / span * size.width).coerceAtLeast(1.5f)
@@ -136,12 +142,13 @@ fun LightWeekBars(
     labels: List<String>,
     modifier: Modifier = Modifier,
     ranges: List<Pair<Float, Float>>? = null,
+    height: Dp = BeamSizes.week,
 ) {
     val content = LightThemeTokens.colors.content
     val faint = LightThemeTokens.colors.contentSecondary.copy(alpha = 0.45f)
     val top = (ranges?.maxOfOrNull { it.second } ?: values.maxOrNull() ?: 1f).coerceAtLeast(1f)
     Column(modifier.fillMaxWidth().padding(horizontal = beamInset())) {
-        Canvas(Modifier.fillMaxWidth().height(BeamSizes.week)) {
+        Canvas(Modifier.fillMaxWidth().then(if (height == Dp.Unspecified) Modifier.weight(1f) else Modifier.height(height))) {
             val slot = size.width / values.size
             val barW = slot * 0.5f
             values.indices.forEach { i ->
@@ -159,11 +166,11 @@ fun LightWeekBars(
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
             letters.indices.forEach { i ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    LightText(letters[i], LightTextVariant.Detail, secondary = true)
-                    LightText(labels[i], LightTextVariant.Detail, textAlign = TextAlign.Center)
+                    LightText(labels[i], LightTextVariant.Fine, textAlign = TextAlign.Center, maxLines = 1)
+                    LightText(letters[i].uppercase(), LightTextVariant.Caps, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -175,7 +182,7 @@ private fun AxisLabels(labels: List<String>, endPad: Dp) {
     if (labels.isEmpty()) return
     Row(Modifier.fillMaxWidth().padding(top = 4.dp, end = endPad)) {
         labels.forEachIndexed { i, label ->
-            LightText(label, LightTextVariant.Detail, secondary = true)
+            LightText(label, LightTextVariant.Caps, secondary = true)
             if (i < labels.lastIndex) Spacer(Modifier.weight(1f))
         }
     }
@@ -189,17 +196,15 @@ val DAY_AXIS = listOf("00", "06", "12", "18", "24")
  * with a ring at the start and a dot at the finish.
  */
 @Composable
-fun LightRouteMap(route: List<Pair<Double, Double>>, modifier: Modifier = Modifier) {
+fun LightRouteMap(route: List<Pair<Double, Double>>, modifier: Modifier = Modifier, height: Dp = BeamSizes.route) {
     if (route.size < 2) return
     val content = LightThemeTokens.colors.content
-    val rule = LightThemeTokens.colors.contentSecondary.copy(alpha = 0.3f)
     val midLat = Math.toRadians(route.map { it.first }.average())
     // Equirectangular projection: fine at the scale of one workout.
     val xs = route.map { it.second * kotlin.math.cos(midLat) }
     val ys = route.map { it.first }
     val minX = xs.min(); val maxX = xs.max(); val minY = ys.min(); val maxY = ys.max()
-    Canvas(modifier.fillMaxWidth().padding(horizontal = beamInset()).height(BeamSizes.route)) {
-        drawRect(rule, style = Stroke(width = 1f))
+    Canvas(modifier.fillMaxWidth().padding(horizontal = beamInset()).chartHeight(height)) {
         val pad = 16f
         val spanX = (maxX - minX).takeIf { it > 0 } ?: 1e-9
         val spanY = (maxY - minY).takeIf { it > 0 } ?: 1e-9
@@ -212,7 +217,7 @@ fun LightRouteMap(route: List<Pair<Double, Double>>, modifier: Modifier = Modifi
         )
         val path = Path()
         route.indices.forEach { i -> if (i == 0) path.moveTo(pt(i).x, pt(i).y) else path.lineTo(pt(i).x, pt(i).y) }
-        drawPath(path, content, style = Stroke(width = 4f))
+        drawPath(path, content, style = Stroke(width = 5f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
         drawCircle(content, 9f, pt(0), style = Stroke(width = 3f))
         drawCircle(content, 7f, pt(route.lastIndex))
     }

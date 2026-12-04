@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import nodomain.freeyourgadget.gadgetbridge.ui.light.lightClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,7 +39,15 @@ import nodomain.freeyourgadget.gadgetbridge.model.ActivityKind
 import nodomain.freeyourgadget.gadgetbridge.model.ActivitySample
 import nodomain.freeyourgadget.gadgetbridge.model.ActivitySummaryData
 import nodomain.freeyourgadget.gadgetbridge.model.ActivitySummaryEntries
-import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamDetailScaffold
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamBottomBar
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamFill
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamHero
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamScreen
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamSpace
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamStatGrid
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamTwoLineItem
+import nodomain.freeyourgadget.gadgetbridge.ui.light.FILL
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBarAction
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightGroupLabel
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightHeadline
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightLineChart
@@ -69,28 +79,38 @@ import java.util.concurrent.TimeUnit
 
 private val LOG = LoggerFactory.getLogger("BeamWorkouts")
 
-private fun whenLabel(context: Context, date: Date): String {
-    val day = BeamDay.of(date.time)
-    val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(date)
-    return when {
-        day.isToday -> "${context.getString(R.string.beam_today)} $time"
-        day == BeamDay.today().plusDays(-1) -> "${context.getString(R.string.beam_yesterday)} $time"
-        else -> "${SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(date)} $time"
-    }
-}
+private fun whenLabel(context: Context, date: Date): String =
+    "${BeamDay.of(date.time).label(context)} ${clockTime(context, date)}"
+
+/** "42:10" under an hour (minutes), "1:12" over (hours), with the unit to show beside it. */
+private fun durationHero(context: Context, seconds: Long): Pair<String, String> =
+    if (seconds < 3600) "%d:%02d".format(seconds / 60, seconds % 60) to context.getString(R.string.beam_unit_min)
+    else formatClock(seconds) to context.getString(R.string.beam_unit_hrs)
+
+private fun shortDuration(context: Context, seconds: Long): String =
+    if (seconds < 3600) context.getString(R.string.beam_duration_m, (seconds + 30) / 60) else formatHm(seconds)
 
 private fun durationSeconds(s: BaseActivitySummary) = (s.endTime.time - s.startTime.time) / 1000
 
-/** Shell for Beam screens that load once: back, title, content. */
+/**
+ * Shell for Beam screens that load once: back and title, the next view's name in the corner,
+ * content, and an optional bottom bar. View 0 fills the screen unless [scrolls] says otherwise.
+ */
 abstract class BeamLoadActivity<T : Any> : AbstractGBActivity(), nodomain.freeyourgadget.gadgetbridge.activities.LightNativeScreen {
     private var data by mutableStateOf<T?>(null)
     private var failed by mutableStateOf(false)
+    protected var view by mutableStateOf(0)
 
-    protected abstract fun title(): String
+    protected abstract fun title(data: T?): String
     protected abstract fun load(): T
 
+    /** Names of the views the corner word cycles through; empty for a single view. */
+    protected open fun views(data: T): List<String> = emptyList()
+    protected open fun scrolls(data: T, view: Int): Boolean = true
+    protected open fun bottom(data: T): (@Composable () -> Unit)? = null
+
     @Composable
-    protected abstract fun Content(data: T)
+    protected abstract fun ColumnScope.Content(data: T, view: Int)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -98,12 +118,22 @@ abstract class BeamLoadActivity<T : Any> : AbstractGBActivity(), nodomain.freeyo
         setContentView(ComposeView(this).apply {
             setContent {
                 LightTheme {
-                    BeamDetailScaffold(title(), onBack = { finish() }) {
-                        val current = data
+                    val current = data
+                    val names = current?.let { views(it) } ?: emptyList()
+                    BeamScreen(
+                        title = title(current),
+                        onBack = { finish() },
+                        corner = if (names.size > 1) LightTopBarAction(
+                            label = names[(view + 1) % names.size],
+                            onClick = { view = (view + 1) % names.size },
+                        ) else null,
+                        bottom = current?.let { bottom(it) },
+                        scroll = current == null || scrolls(current, view),
+                    ) {
                         when {
                             failed -> BeamMessage(getString(R.string.beam_load_error))
                             current == null -> BeamMessage(getString(R.string.beam_loading))
-                            else -> Content(current)
+                            else -> Content(current, view)
                         }
                     }
                 }
@@ -113,6 +143,7 @@ abstract class BeamLoadActivity<T : Any> : AbstractGBActivity(), nodomain.freeyo
     }
 
     protected fun reload() {
+        view = 0
         lifecycleScope.launch {
             try {
                 data = withContext(Dispatchers.IO) { load() }
@@ -135,7 +166,7 @@ class BeamWorkoutsActivity : BeamLoadActivity<BeamWorkoutsActivity.Data>() {
         intent.getParcelableCompat<GBDevice>(GBDevice.EXTRA_DEVICE) ?: GBApplication.app().deviceManager.devices.firstOrNull()
     }
 
-    override fun title() = getString(R.string.beam_board_workouts)
+    override fun title(data: Data?) = getString(R.string.beam_board_workouts)
 
     override fun load(): Data {
         val dev = device ?: return Data(emptyList(), 0, 0)
@@ -167,28 +198,23 @@ class BeamWorkoutsActivity : BeamLoadActivity<BeamWorkoutsActivity.Data>() {
     }
 
     @Composable
-    override fun Content(data: Data) {
+    override fun ColumnScope.Content(data: Data, view: Int) {
         if (data.rows.isEmpty()) {
             BeamMessage(getString(R.string.beam_no_workouts))
             return
         }
-        LightHeadline(formatHm(data.weekSeconds), resources.getQuantityString(R.plurals.beam_workouts_this_week, data.weekCount, data.weekCount))
-        LightRule()
+        val (value, unit) = durationHero(this@BeamWorkoutsActivity, data.weekSeconds)
+        BeamHero(value, unit, resources.getQuantityString(R.plurals.beam_workouts_this_week, data.weekCount, data.weekCount))
+        Spacer(Modifier.height(BeamSpace.group()))
         data.rows.forEach { row ->
-            WorkoutRow(row) {
-                startActivity(Intent(this, BeamWorkoutActivity::class.java).putExtra(BeamWorkoutActivity.EXTRA_ID, row.id))
+            val second = buildString {
+                append(whenLabel(this@BeamWorkoutsActivity, row.start))
+                append(" · ").append(shortDuration(this@BeamWorkoutsActivity, row.seconds))
+                if (row.distanceMeters > 0) append(" · ").append(WorkoutValueFormatter().formatTileValue(row.distanceMeters, ActivitySummaryEntries.UNIT_METERS))
             }
-        }
-    }
-
-    @Composable
-    private fun WorkoutRow(row: Row, onClick: () -> Unit) {
-        val detail = buildString {
-            append(whenLabel(this@BeamWorkoutsActivity, row.start))
-            if (row.distanceMeters > 0) append(" · ").append(WorkoutValueFormatter().formatTileValue(row.distanceMeters, ActivitySummaryEntries.UNIT_METERS))
-        }
-        Box(Modifier.fillMaxWidth().lightClickable(onClick = onClick)) {
-            LightBoardBlock(LightMetric(label = row.kind.getLabel(this@BeamWorkoutsActivity), value = formatHm(row.seconds), detail = detail))
+            BeamTwoLineItem(row.name?.takeIf { it.isNotBlank() } ?: row.kind.getLabel(this@BeamWorkoutsActivity), second, {
+                startActivity(Intent(this@BeamWorkoutsActivity, BeamWorkoutActivity::class.java).putExtra(BeamWorkoutActivity.EXTRA_ID, row.id))
+            })
         }
     }
 }
@@ -204,7 +230,7 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
     data class Group(val title: String, val rows: List<Pair<String, String>>)
     data class Table(val title: String, val header: List<String>, val rows: List<List<String>>)
     data class Exercise(val name: String, val sets: List<List<String>>)
-    data class Strength(val exercises: List<Exercise>, val totals: List<Pair<String, String>>)
+    data class Strength(val exercises: List<Exercise>, val totals: List<String>)
     data class ChartBlock(
         val title: String,
         val points: List<Pair<Long, Float>>,
@@ -215,24 +241,70 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
         /** (label, time, bpm floor) per zone, highest first; only on the heart rate chart. */
         val zones: List<Triple<String, String, Int>>?,
     )
+    enum class View(val label: Int) { SUMMARY(R.string.beam_view_summary), SETS(R.string.beam_view_sets), SPLITS(R.string.beam_view_splits), CHARTS(R.string.beam_view_charts), DETAILS(R.string.beam_view_details) }
+
     data class Data(
         val kind: ActivityKind,
+        val name: String?,
         val start: Date,
         val end: Date,
-        val hero: List<Pair<String, String>>,
+        /** Figures for the summary, number first: "8.4 km", "146 avg bpm". */
+        val lines: List<String>,
         val route: List<Pair<Double, Double>>,
         val strength: Strength?,
         val charts: List<ChartBlock>,
         val tables: List<Table>,
         val groups: List<Group>,
-    )
+        val previousId: Long?,
+        val nextId: Long?,
+    ) {
+        val views: List<View> = listOfNotNull(
+            View.SUMMARY,
+            if (strength != null) View.SETS else null,
+            if (tables.isNotEmpty()) View.SPLITS else null,
+            if (charts.isNotEmpty()) View.CHARTS else null,
+            if (groups.isNotEmpty()) View.DETAILS else null,
+        )
+    }
 
-    override fun title() = getString(R.string.beam_board_workouts)
+    private var workoutId = -1L
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        workoutId = intent.getLongExtra(EXTRA_ID, -1)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun title(data: Data?) = data?.let { it.name?.takeIf { n -> n.isNotBlank() } ?: it.kind.getLabel(this) }
+        ?: getString(R.string.beam_board_workouts)
+
+    override fun views(data: Data) = data.views.map { getString(it.label) }
+    override fun scrolls(data: Data, view: Int) = data.views[view] != View.SUMMARY
+
+    override fun bottom(data: Data): (@Composable () -> Unit) = {
+        BeamBottomBar(
+            label = BeamDay.of(data.start.time).label(this),
+            onPrevious = data.previousId?.let { id -> { open(id) } },
+            onNext = { data.nextId?.let { open(it) } },
+            nextEnabled = data.nextId != null,
+        )
+    }
+
+    private fun open(id: Long) {
+        workoutId = id
+        reload()
+    }
 
     override fun load(): Data {
-        val id = intent.getLongExtra(EXTRA_ID, -1)
+        val id = workoutId
         return GBApplication.acquireDbReadOnly().use { db ->
             val summary = db.daoSession.baseActivitySummaryDao.load(id)
+            val dao = db.daoSession.baseActivitySummaryDao
+            val previousId = dao.queryBuilder()
+                .where(BaseActivitySummaryDao.Properties.DeviceId.eq(summary.deviceId), BaseActivitySummaryDao.Properties.StartTime.lt(summary.startTime))
+                .orderDesc(BaseActivitySummaryDao.Properties.StartTime).limit(1).unique()?.id
+            val nextId = dao.queryBuilder()
+                .where(BaseActivitySummaryDao.Properties.DeviceId.eq(summary.deviceId), BaseActivitySummaryDao.Properties.StartTime.gt(summary.startTime))
+                .orderAsc(BaseActivitySummaryDao.Properties.StartTime).limit(1).unique()?.id
             val identifier = summary.device.identifier
             val device = GBApplication.app().deviceManager.devices.first { it.address.equals(identifier, ignoreCase = true) }
             val kind = ActivityKind.fromCode(summary.activityKind)
@@ -268,13 +340,15 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
 
             val formatter = WorkoutValueFormatter(kind)
             val heroKeys = mutableSetOf<String>()
-            fun stat(key: String, label: Int): Pair<String, String>? {
+            fun value(key: String): String? {
                 val e = data.get(key) as? ActivitySummarySimpleEntry ?: return null
                 val v = e.value ?: return null
                 if (v is Number && v.toDouble() == 0.0) return null
                 heroKeys += key
-                return getString(label) to formatter.formatTileValue(v, e.unit)
+                return formatter.formatTileValue(v, e.unit)
             }
+            /** "146 bpm" → "146 avg bpm". */
+            fun bpm(v: String, word: String) = if (v.endsWith(" bpm")) "${v.dropLast(4)} $word bpm" else "$v $word"
 
             val tables = ArrayList<Table>()
             var strength: Strength? = null
@@ -298,21 +372,18 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
                     }
                 }
 
-            val hero = when {
-                strength != null -> strength!!.totals
-                data.hasGps() || data.has(ActivitySummaryEntries.DISTANCE_METERS) -> listOfNotNull(
-                    stat(ActivitySummaryEntries.DISTANCE_METERS, R.string.beam_distance),
-                    if (ActivityKind.isPaceActivity(kind)) stat(ActivitySummaryEntries.PACE_AVG_SECONDS_KM, R.string.beam_pace)
-                    else stat(ActivitySummaryEntries.SPEED_AVG, R.string.beam_speed),
-                    stat(ActivitySummaryEntries.TOTAL_ASCENT, R.string.beam_ascent)
-                        ?: stat(ActivitySummaryEntries.CALORIES_BURNT, R.string.beam_calories),
-                )
-                else -> listOfNotNull(
-                    stat(ActivitySummaryEntries.CALORIES_BURNT, R.string.beam_calories),
-                    stat(ActivitySummaryEntries.HR_AVG, R.string.beam_avg_hr),
-                    stat(ActivitySummaryEntries.HR_MAX, R.string.beam_max_hr),
-                )
-            }
+            val lines = buildList {
+                strength?.let { addAll(it.totals) }
+                if (strength == null) {
+                    value(ActivitySummaryEntries.DISTANCE_METERS)?.let(::add)
+                    (if (ActivityKind.isPaceActivity(kind)) value(ActivitySummaryEntries.PACE_AVG_SECONDS_KM)
+                    else value(ActivitySummaryEntries.SPEED_AVG))?.let(::add)
+                }
+                value(ActivitySummaryEntries.HR_AVG)?.let { add(bpm(it, getString(R.string.beam_word_avg))) }
+                value(ActivitySummaryEntries.TOTAL_ASCENT)?.let { add(getString(R.string.beam_stat_up, it)) }
+                value(ActivitySummaryEntries.CALORIES_BURNT)?.let(::add)
+                if (size < 6) value(ActivitySummaryEntries.HR_MAX)?.let { add(bpm(it, getString(R.string.beam_word_max))) }
+            }.take(6)
 
             val zoneNames = (1..5).map { getString(R.string.beam_zone, it) }
             val charts = workoutCharts.mapNotNull { c ->
@@ -365,7 +436,7 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
                 if (rows.isEmpty()) null else Group(formatter.getStringResourceByName(groupKey), rows)
             }
 
-            Data(kind, summary.startTime, summary.endTime, hero, route, strength, allCharts, tables, groups)
+            Data(kind, summary.name, summary.startTime, summary.endTime, lines, route, strength, allCharts, tables, groups, previousId, nextId)
         }
     }
 
@@ -406,69 +477,78 @@ class BeamWorkoutActivity : BeamLoadActivity<BeamWorkoutActivity.Data>() {
             byExercise.getOrPut(name) { ArrayList() }.add(listOf(setNo, load, time))
         }
         val totals = listOfNotNull(
-            getString(R.string.beam_sets) to rows.size.toString(),
-            if (totalReps > 0) getString(R.string.beam_reps_label) to totalReps.toString() else null,
-            if (volume > 0) getString(R.string.beam_volume) to formatter.formatValue(volume, weightUnit ?: ActivitySummaryEntries.UNIT_KG) else null,
+            getString(R.string.beam_stat_sets, rows.size),
+            if (totalReps > 0) getString(R.string.beam_reps, totalReps) else null,
+            if (volume > 0) getString(R.string.beam_stat_volume, formatter.formatValue(volume, weightUnit ?: ActivitySummaryEntries.UNIT_KG)) else null,
         )
         return Strength(byExercise.map { (k, v) -> Exercise(k, v) }, totals)
     }
 
     @Composable
-    override fun Content(data: Data) {
-        val end = SimpleDateFormat("HH:mm", Locale.getDefault()).format(data.end)
-        LightHeadline(
-            formatHm((data.end.time - data.start.time) / 1000),
-            "${data.kind.getLabel(this)} · ${whenLabel(this, data.start)}–$end",
-        )
-        LightStatStrip(data.hero)
-
-        // What this kind of workout is about, first.
-        if (data.route.size > 1) {
-            LightRouteMap(data.route, Modifier.padding(top = 8.dp))
-        }
-        data.strength?.let { s ->
-            s.exercises.forEach { ex ->
+    override fun ColumnScope.Content(data: Data, view: Int) {
+        val length = (data.end.time - data.start.time) / 1000
+        when (data.views[view]) {
+            View.SUMMARY -> {
+                val (value, unit) = durationHero(this@BeamWorkoutActivity, length)
+                BeamHero(value, unit, whenLabel(this@BeamWorkoutActivity, data.start))
+                // What this kind of workout is about, stretched through the middle.
+                BeamFill {
+                    val strength = data.strength
+                    when {
+                        data.route.size > 1 -> LightRouteMap(data.route, Modifier.weight(1f), height = FILL)
+                        strength != null -> Column(
+                            Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(BeamSpace.line(), Alignment.CenterVertically),
+                        ) {
+                            strength.exercises.take(5).forEach { ex ->
+                                BeamStatGrid(listOf(ex.name, getString(R.string.beam_stat_sets, ex.sets.size)))
+                            }
+                        }
+                        data.charts.isNotEmpty() -> data.charts.first().let { chart ->
+                            LightLineChart(
+                                points = chart.points, from = 0, to = length,
+                                min = chart.min, max = chart.max, axisLabels = emptyList(),
+                                modifier = Modifier.weight(1f), height = FILL, maxGap = 120,
+                            )
+                        }
+                    }
+                }
+                BeamStatGrid(data.lines)
+            }
+            View.SETS -> data.strength?.exercises?.forEach { ex ->
                 LightGroupLabel(ex.name)
                 LightTable(
                     listOf(getString(R.string.beam_set), getString(R.string.beam_load), getString(R.string.beam_time)),
                     ex.sets,
                 )
             }
-        }
-
-        val zoneColors = listOf(
-            R.color.hr_zone_warm_up_color, R.color.hr_zone_easy_color, R.color.hr_zone_aerobic_color,
-            R.color.hr_zone_threshold_color, R.color.hr_zone_maximum_color,
-        )
-        for (chart in data.charts) {
-            LightGroupLabel(chart.title)
-            LightLineChart(
-                points = chart.points,
-                from = 0,
-                to = (data.end.time - data.start.time) / 1000,
-                min = chart.min,
-                max = chart.max,
-                axisLabels = emptyList(),
-                maxGap = 120,
-                yLabels = chart.yLabels,
-                yLabelWidth = 64.dp,
-            )
-            chart.average?.let { LightStatRow(getString(R.string.beam_average), it) }
-            chart.zones?.forEach { (name, time, z) ->
-                LightStatRow(name, time, swatch = colorResource(zoneColors[z - 1]))
+            View.SPLITS -> data.tables.forEach { table ->
+                LightGroupLabel(table.title)
+                LightTable(table.header, table.rows)
+            }
+            View.CHARTS -> data.charts.forEach { chart ->
+                LightGroupLabel(chart.title)
+                LightLineChart(
+                    points = chart.points,
+                    from = 0,
+                    to = length,
+                    min = chart.min,
+                    max = chart.max,
+                    axisLabels = emptyList(),
+                    maxGap = 120,
+                    yLabels = chart.yLabels,
+                    yLabelWidth = 64.dp,
+                )
+                val figures = listOfNotNull(chart.average?.let { getString(R.string.beam_stat_average, it) }) +
+                    (chart.zones?.map { (name, time, _) -> "$time ${name.lowercase()}" } ?: emptyList())
+                Spacer(Modifier.height(BeamSpace.line()))
+                BeamStatGrid(figures)
+            }
+            View.DETAILS -> data.groups.forEach { group ->
+                LightGroupLabel(group.title)
+                group.rows.forEach { (label, value) -> LightStatRow(label, value) }
             }
         }
-
-        for (table in data.tables) {
-            LightGroupLabel(table.title)
-            LightTable(table.header, table.rows)
-        }
-
-        for (group in data.groups) {
-            LightGroupLabel(group.title)
-            group.rows.forEach { (label, value) -> LightStatRow(label, value) }
-        }
-        Spacer(Modifier.height(8.dp))
     }
 
     companion object {

@@ -68,16 +68,17 @@ object WorkoutsWidget : GBWidget<WorkoutsWidget.Data> {
         if (data.count == 0) {
             return LightMetric(label = title, value = context.getString(R.string.beam_board_none))
         }
-        val time = if (data.minutes >= 60) {
-            context.getString(R.string.beam_duration_hm, data.minutes / 60, data.minutes % 60)
+        // "42 MIN WORKOUTS", "1:12 HRS WORKOUTS": number first, unit in the label as on every board line.
+        val (time, unit) = if (data.minutes >= 60) {
+            "%d:%02d".format(data.minutes / 60, data.minutes % 60) to context.getString(R.string.beam_unit_hrs)
         } else {
-            context.getString(R.string.beam_duration_m, data.minutes)
+            data.minutes.toString() to context.getString(R.string.beam_unit_min)
         }
         val detail = data.latest?.let {
             if (data.count == 1) it.getLabel(context)
             else context.getString(R.string.beam_board_workouts_latest, data.count, it.getLabel(context))
         }
-        return LightMetric(label = title, value = time, detail = detail)
+        return LightMetric(label = "$unit $title", value = time, detail = detail)
     }
 
     data class Data(val count: Int, val minutes: Long, val latest: ActivityKind?)

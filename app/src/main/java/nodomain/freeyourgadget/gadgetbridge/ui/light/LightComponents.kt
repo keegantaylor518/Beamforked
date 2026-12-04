@@ -44,7 +44,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 
-enum class LightTextVariant { Title, Heading, Copy, Button, Detail, Fine }
+enum class LightTextVariant { Title, Heading, Copy, Button, Detail, Fine, Hero, ListNumber, Caps, Bar }
 
 @Composable
 fun LightText(
@@ -64,6 +64,10 @@ fun LightText(
         LightTextVariant.Button -> LightThemeTokens.typography.button
         LightTextVariant.Detail -> LightThemeTokens.typography.detail
         LightTextVariant.Fine -> LightThemeTokens.typography.fine
+        LightTextVariant.Hero -> LightThemeTokens.typography.hero
+        LightTextVariant.ListNumber -> LightThemeTokens.typography.listNumber
+        LightTextVariant.Caps -> LightThemeTokens.typography.caps
+        LightTextVariant.Bar -> LightThemeTokens.typography.bar
     }
     BasicText(
         text = text,
@@ -108,9 +112,9 @@ fun LightTopBar(
     val height = 3f.lightGridUnitsAsDp()
     Box(modifier.fillMaxWidth().height(height).padding(horizontal = 1f.lightGridUnitsAsDp())) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-            LightTopBarActionView(leftAction, Modifier.widthIn(max = 72.dp))
+            LightTopBarActionView(leftAction, Modifier.widthIn(max = 120.dp))
             Spacer(Modifier.weight(1f))
-            LightTopBarActionView(rightAction, Modifier.widthIn(max = 72.dp))
+            LightTopBarActionView(rightAction, Modifier.widthIn(max = 120.dp))
         }
         Box(Modifier.fillMaxWidth().height(height), contentAlignment = Alignment.Center) {
             when (val value = center) {
@@ -157,12 +161,15 @@ private fun LightTopBarActionView(action: LightTopBarAction?, modifier: Modifier
             )
         }
     } else {
-        LightText(
-            text = action.label,
-            variant = LightTextVariant.Fine,
-            modifier = actionModifier.heightIn(min = LightSpacing.control).padding(horizontal = 4.dp),
-            secondary = !action.enabled,
-        )
+        // A word in the corner, LightOS style: tracked capitals (MENU, WEEK).
+        Box(actionModifier, contentAlignment = Alignment.Center) {
+            LightText(
+                text = action.label.uppercase(),
+                variant = LightTextVariant.Bar,
+                secondary = !action.enabled,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -195,18 +202,20 @@ fun LightRow(
             .heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // LightOS menus are uppercase words with nothing under them; a row that only shows
+        // information keeps its second line.
         Column(Modifier.weight(1f)) {
-            LightText(title)
-            if (detail != null) LightText(detail, LightTextVariant.Detail, secondary = true)
+            LightText(if (clickHandler != null) title.uppercase() else title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (detail != null && clickHandler == null) LightText(detail, LightTextVariant.Copy, secondary = true)
         }
         if (trailing != null) LightText(
             trailing,
-            LightTextVariant.Detail,
-            Modifier.widthIn(max = 96.dp),
+            LightTextVariant.Copy,
+            Modifier.widthIn(max = 140.dp),
             textAlign = TextAlign.End,
-        ) else if (clickHandler != null) LightText("›", LightTextVariant.Button, secondary = true)
+            maxLines = 1,
+        )
     }
-    LightRule()
 }
 
 /** LightOS-style line-and-dot switch for settings rows, with native switch semantics. */

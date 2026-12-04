@@ -18,10 +18,12 @@ import nodomain.freeyourgadget.gadgetbridge.GBApplication
 import nodomain.freeyourgadget.gadgetbridge.R
 import nodomain.freeyourgadget.gadgetbridge.activities.AbstractGBActivity
 import nodomain.freeyourgadget.gadgetbridge.impl.GBDevice
-import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamDetailScaffold
-import nodomain.freeyourgadget.gadgetbridge.ui.light.LightDateStepper
+import androidx.compose.foundation.layout.ColumnScope
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamBottomBar
 import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamMessage
+import nodomain.freeyourgadget.gadgetbridge.ui.light.BeamScreen
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTheme
+import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBarAction
 import nodomain.freeyourgadget.gadgetbridge.util.kotlin.getParcelableCompat
 import org.slf4j.LoggerFactory
 import java.text.SimpleDateFormat
@@ -39,9 +41,11 @@ data class BeamDay(val startMillis: Long) {
         add(Calendar.DAY_OF_MONTH, n)
     }.timeInMillis)
 
-    fun label(context: Context): String =
-        if (isToday) context.getString(R.string.beam_today)
-        else SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(startMillis)
+    fun label(context: Context): String = when {
+        isToday -> context.getString(R.string.beam_today)
+        this == today().plusDays(-1) -> context.getString(R.string.beam_yesterday)
+        else -> SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(startMillis)
+    }
 
     companion object {
         fun today() = of(System.currentTimeMillis())
@@ -57,13 +61,16 @@ data class BeamDay(val startMillis: Long) {
 }
 
 /**
- * Shared frame for Beam's detail screens: back + title, a ‹ day › stepper, and content loaded
- * off the main thread for the selected day.
+ * Shared frame for Beam's detail screens: back and title on top, the next view's name in the
+ * corner (DAY ⇄ WEEK), ‹ day › in the bottom bar, and content loaded off the main thread.
+ * Content is laid out to fill the screen, not scroll: hero at the top, the graphic stretching
+ * through the middle, figures at the bottom.
  */
 abstract class BeamDayActivity<T : Any> : AbstractGBActivity(), nodomain.freeyourgadget.gadgetbridge.activities.LightNativeScreen {
     protected lateinit var device: GBDevice
     private var day by mutableStateOf(BeamDay.today())
     private var data by mutableStateOf<T?>(null)
+    private var view by mutableStateOf(0)
     private var error by mutableStateOf(false)
     private var job: Job? = null
 
@@ -74,10 +81,13 @@ abstract class BeamDayActivity<T : Any> : AbstractGBActivity(), nodomain.freeyou
     protected abstract fun load(day: BeamDay): T
 
     protected open fun dayTitle(day: BeamDay): String = day.label(this)
-    protected open fun daySubtitle(day: BeamDay, data: T?): String? = null
 
+    /** The views the corner word cycles through; index 0 is the day itself. */
+    protected open fun views(): List<Int> = listOf(R.string.beam_view_day, R.string.beam_view_week)
+
+    /** Lay out [data] for [view], an index into [views]. Use BeamFill for the part that stretches. */
     @Composable
-    protected abstract fun Content(data: T)
+    protected abstract fun ColumnScope.Content(data: T, view: Int)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -95,17 +105,22 @@ abstract class BeamDayActivity<T : Any> : AbstractGBActivity(), nodomain.freeyou
         setContentView(ComposeView(this).apply {
             setContent {
                 LightTheme {
-                    BeamDetailScaffold(
+                    val names = views()
+                    val next = names[(view + 1) % names.size]
+                    BeamScreen(
                         title = getString(titleRes()),
                         onBack = { finish() },
-                        header = {
-                            LightDateStepper(
-                                title = dayTitle(day),
-                                subtitle = daySubtitle(day, data),
-                                canGoForward = !day.isToday,
+                        corner = if (names.size > 1) LightTopBarAction(
+                            label = getString(next),
+                            onClick = { view = (view + 1) % names.size },
+                        ) else null,
+                        bottom = {
+                            BeamBottomBar(
+                                label = dayTitle(day),
+                                onLabel = { select(BeamDay.today()) },
                                 onPrevious = { select(day.plusDays(-1)) },
                                 onNext = { select(day.plusDays(1)) },
-                                onToday = { select(BeamDay.today()) },
+                                nextEnabled = !day.isToday,
                             )
                         },
                     ) {
@@ -113,7 +128,7 @@ abstract class BeamDayActivity<T : Any> : AbstractGBActivity(), nodomain.freeyou
                         when {
                             error -> BeamMessage(getString(R.string.beam_load_error))
                             current == null -> BeamMessage(getString(R.string.beam_loading))
-                            else -> Content(current)
+                            else -> Content(current, view)
                         }
                     }
                 }
@@ -123,6 +138,7 @@ abstract class BeamDayActivity<T : Any> : AbstractGBActivity(), nodomain.freeyou
     }
 
     private fun select(newDay: BeamDay) {
+        if (newDay.startMillis > BeamDay.today().startMillis) return
         day = newDay
         data = null
         error = false

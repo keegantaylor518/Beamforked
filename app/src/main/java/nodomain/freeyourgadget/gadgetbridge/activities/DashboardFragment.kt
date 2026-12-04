@@ -107,6 +107,7 @@ class DashboardFragment : Fragment(), HeaderShadePage {
                     refresh()
                 }
             },
+            onCalendar = { openCalendar() },
         )
 
         viewModel = ViewModelProvider(this)[DashboardViewModel::class.java]
