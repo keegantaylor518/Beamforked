@@ -101,8 +101,7 @@ private fun SettingsHome(
     SettingsScaffold(context.getString(R.string.action_settings), onBack) {
         LightRow(context.getString(R.string.pref_title_unit_system), context.getString(R.string.light_settings_units_summary), onClick = onUnits)
         LightRow(context.getString(R.string.pref_header_datetime), onClick = { onLegacy("pref_key_datetime") })
-        LightRow(context.getString(R.string.pref_header_notifications), onClick = onNotifications)
-        LightRow(context.getString(R.string.pref_header_dashboard), onClick = {
+        LightRow(context.getString(R.string.beam_menu_edit_board), onClick = {
             context.startActivity(Intent(context, DashboardPreferencesActivity::class.java))
         })
         LightRow(context.getString(R.string.light_settings_more), context.getString(R.string.light_settings_more_summary), onClick = {

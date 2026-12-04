@@ -191,12 +191,8 @@ public class ControlCenterv2 extends AppCompatActivity implements GBActivity {
 
         // Initialize bottom navigation
         navigationView = findViewById(R.id.bottom_nav_bar);
-        // Keep the primary Light-style navigation available on devices without activity tracking.
-        if (prefs.getBoolean("display_bottom_navigation_bar", true)) {
-            navigationView.setVisibility(View.VISIBLE);
-        } else {
-            navigationView.setVisibility(View.GONE);
-        }
+        // Beam is one screen, the board; everything else is behind Menu, so no bottom bar.
+        navigationView.setVisibility(View.GONE);
         LightMainNavigation.bindBottomBar(navigationView, 0, selected -> {
             if (selected == 0 || selected == 1) {
                 viewPager.setCurrentItem(selected, true);
@@ -235,8 +231,8 @@ public class ControlCenterv2 extends AppCompatActivity implements GBActivity {
         viewPager.setUserInputEnabled(false);
         pagerAdapter = new MainFragmentsPagerAdapter(this);
         viewPager.setAdapter(pagerAdapter);
-        final boolean dashboardIsDefault = prefs.getBoolean("dashboard_as_default_view", true) && activityTrackerAvailable;
-        final int initialPage = dashboardIsDefault ? 0 : 1;
+        // Open on the board; without a watch yet, open on the watch page so pairing is one tap away.
+        final int initialPage = activityTrackerAvailable ? 0 : 1;
         viewPager.setCurrentItem(initialPage, false);
         LightMainNavigation.select(navigationView, initialPage);
         bindShellTopBar(initialPage == 0);
@@ -336,7 +332,33 @@ public class ControlCenterv2 extends AppCompatActivity implements GBActivity {
         }
 
         GBApplication.deviceService().requestDeviceInfo();
+
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (viewPager.getCurrentItem() != 0) {
+                    showBoard();
+                } else {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                    setEnabled(true);
+                }
+            }
+        });
     }
+
+    private void showBoard() {
+        viewPager.setCurrentItem(0, false);
+    }
+
+    private final androidx.activity.result.ActivityResultLauncher<Intent> menuLauncher =
+            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == BeamMenuActivity.RESULT_DEVICES) {
+                    viewPager.setCurrentItem(1, false);
+                } else if (result.getResultCode() == BeamMenuActivity.RESULT_REFRESH) {
+                    recreate();
+                }
+            });
 
     /**
      * Uses the shade of the visible page, if it has one of its own, instead of the shade below
@@ -382,7 +404,8 @@ public class ControlCenterv2 extends AppCompatActivity implements GBActivity {
                 topBarView,
                 dashboard,
                 this::openDashboardCalendar,
-                () -> startActivity(new Intent(this, DashboardPreferencesActivity.class))
+                () -> menuLauncher.launch(new Intent(this, BeamMenuActivity.class)),
+                this::showBoard
         );
     }
 

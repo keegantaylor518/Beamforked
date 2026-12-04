@@ -56,10 +56,10 @@
     <color name="outline_variant_light" type="color">#D6D6D6</color>
 
     <!-- Static Dark theme screen background (the "black background" option overrides it with black) -->
-    <color name="window_background_dark" type="color">#121212</color>
-    <color name="surface_container_lowest_dark" type="color">#0D0D0D</color>
-    <color name="surface_container_low_dark" type="color">#171717</color>
-    <color name="surface_container_dark" type="color">#1C1C1C</color>
+    <color name="window_background_dark" type="color">#000000</color>
+    <color name="surface_container_lowest_dark" type="color">#000000</color>
+    <color name="surface_container_low_dark" type="color">#000000</color>
+    <color name="surface_container_dark" type="color">#000000</color>
     <color name="surface_container_high_dark" type="color">#262626</color>
     <color name="surface_container_highest_dark" type="color">#303030</color>
     <color name="on_surface_variant_dark" type="color">#BDBDBD</color>

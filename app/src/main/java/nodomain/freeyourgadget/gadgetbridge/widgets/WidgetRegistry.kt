@@ -65,6 +65,7 @@ object WidgetRegistry {
         Vo2MaxCyclingWidget,
         Vo2MaxRunningWidget,
         WeightWidget,
+        WorkoutsWidget,
     )
 
     /**

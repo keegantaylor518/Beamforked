@@ -935,6 +935,10 @@
             android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize" />
         <activity
+            android:name=".activities.BeamMenuActivity"
+            android:exported="false"
+            android:parentActivityName=".activities.ControlCenterv2" />
+        <activity
             android:name=".activities.LightSettingsActivity"
             android:exported="false"
             android:parentActivityName=".activities.ControlCenterv2" />

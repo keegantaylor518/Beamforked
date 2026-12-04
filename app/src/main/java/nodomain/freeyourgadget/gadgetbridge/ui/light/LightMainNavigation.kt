@@ -30,11 +30,15 @@ import java.util.function.Consumer
 
 object LightMainNavigation {
     @JvmStatic
+    /**
+     * Beam's shell: the board with a calendar and the one Menu, or the watch page with a way back.
+     */
     fun bindTopBar(
         view: ComposeView,
         dashboard: Boolean,
         onCalendar: Runnable,
-        onDashboardWidgets: Runnable,
+        onMenu: Runnable,
+        onBack: Runnable,
     ) {
         view.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         view.setContent {
@@ -48,15 +52,14 @@ object LightMainNavigation {
                             onClick = onCalendar::run,
                             iconRes = R.drawable.ic_calendar_month,
                         )
-                    } else null,
+                    } else LightTopBarBackAction(context.getString(R.string.beam_board), onBack::run),
                     center = LightTopBarCenter.Text(
-                        context.getString(if (dashboard) R.string.bottom_nav_dashboard else R.string.bottom_nav_devices),
+                        context.getString(if (dashboard) R.string.app_name else R.string.beam_menu_devices),
                     ),
                     rightAction = if (dashboard) {
                         LightTopBarAction(
-                            label = context.getString(R.string.light_dashboard_edit),
-                            contentDescription = context.getString(R.string.dashboard_settings),
-                            onClick = onDashboardWidgets::run,
+                            label = context.getString(R.string.beam_menu),
+                            onClick = onMenu::run,
                         )
                     } else null,
                     modifier = Modifier.fillMaxWidth(),

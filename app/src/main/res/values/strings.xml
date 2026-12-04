@@ -6241,4 +6241,21 @@
     <string name="first_start_permissions_review">Review permissions</string>
     <string name="first_start_permissions_hide">Hide permissions</string>
     <string name="first_start_permissions_enabled_count">%1$d of %2$d permissions enabled</string>
+    <!-- Beam -->
+    <string name="beam_board_workouts">Workouts</string>
+    <string name="beam_board_none">None</string>
+    <string name="beam_board_workouts_latest">%1$d workouts, last %2$s</string>
+    <string name="beam_duration_hm">%1$dh %2$02dm</string>
+    <string name="beam_duration_m">%1$d min</string>
+    <string name="beam_board">Board</string>
+    <string name="beam_menu">Menu</string>
+    <string name="beam_menu_sync">Sync now</string>
+    <string name="beam_menu_sync_detail">Pull new data from your watch</string>
+    <string name="beam_menu_devices">Watch</string>
+    <string name="beam_menu_devices_detail">Pair, connect and manage</string>
+    <string name="beam_menu_edit_board">Edit board</string>
+    <string name="beam_menu_edit_board_detail">Choose and order stats</string>
+    <string name="beam_menu_sample_data">Load sample data</string>
+    <string name="beam_menu_sample_data_detail">Debug only: a test watch with generated stats</string>
+    <string name="beam_sample_data_loaded">Sample watch added</string>
 </resources>

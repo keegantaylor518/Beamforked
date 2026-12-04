@@ -31,19 +31,12 @@ object WidgetLayoutStore {
      * The default widgets, in order.
      */
     private val DEFAULT_ORDER = listOf(
-        "today",
-        "goals",
-        "steps",
-        "distance",
-        "activetime",
+        // Beam's board: recovery and training first. Others can be added under Edit board.
         "sleep",
+        "heartrate",
         "bodyenergy",
         "stress_segmented",
-        "hrv",
-        "bloodpressure",
-        "vo2max",
-        "calories_active",
-        "calories_segmented",
+        "workouts",
     )
 
     private val gson = Gson()

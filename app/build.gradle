@@ -181,8 +181,8 @@ android {
             getIsDefault().set(true)
             // the default build product flavor
             dimension "device_type"
-            //applicationIdSuffix ""
-            //versionNameSuffix ""
+            // Beam: its own app ID so it installs beside Gadgetbridge and Gadgetbridge Light.
+            applicationId "io.github.keegantaylor518.beam"
         }
 
         banglejs {
