@@ -1,0 +1,184 @@
+package nodomain.freeyourgadget.gadgetbridge.ui.light
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/**
+ * Beam's chart primitives, drawn directly so they follow the Light rules: white data on black,
+ * gray scaffolding, labels in Light type, color only when the caller passes one in.
+ */
+
+/** A value across a time span; gaps longer than [maxGap] seconds break the line. */
+@Composable
+fun LightLineChart(
+    points: List<Pair<Long, Float>>,
+    from: Long,
+    to: Long,
+    min: Float,
+    max: Float,
+    axisLabels: List<String>,
+    modifier: Modifier = Modifier,
+    height: Dp = 120.dp,
+    fill: Boolean = false,
+    maxGap: Long = 30 * 60,
+    guide: Float? = null,
+    yLabels: Pair<String, String>? = null,
+) {
+    val content = LightThemeTokens.colors.content
+    val rule = LightThemeTokens.colors.contentSecondary.copy(alpha = 0.3f)
+    Column(modifier.fillMaxWidth().padding(horizontal = beamInset())) {
+        Row(verticalAlignment = Alignment.Top) {
+            Canvas(Modifier.weight(1f).height(height)) {
+                val span = (to - from).coerceAtLeast(1).toFloat()
+                val range = (max - min).takeIf { it > 0f } ?: 1f
+                fun x(t: Long) = (t - from) / span * size.width
+                fun y(v: Float) = size.height - (v - min).coerceIn(0f, range) / range * size.height
+                drawLine(rule, Offset(0f, size.height), Offset(size.width, size.height), 1f)
+                drawLine(rule, Offset(0f, 0f), Offset(size.width, 0f), 1f)
+                guide?.let {
+                    drawLine(
+                        rule.copy(alpha = 0.7f), Offset(0f, y(it)), Offset(size.width, y(it)), 1.5f,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f)),
+                    )
+                }
+                if (points.isEmpty()) return@Canvas
+                val runs = ArrayList<MutableList<Pair<Long, Float>>>()
+                var last: Long? = null
+                for (p in points) {
+                    if (last == null || p.first - last > maxGap) runs.add(ArrayList())
+                    runs.last().add(p)
+                    last = p.first
+                }
+                for (run in runs) {
+                    val line = Path()
+                    run.forEachIndexed { i, (t, v) ->
+                        if (i == 0) line.moveTo(x(t), y(v)) else line.lineTo(x(t), y(v))
+                    }
+                    if (fill && run.size > 1) {
+                        val area = Path().apply {
+                            addPath(line)
+                            lineTo(x(run.last().first), size.height)
+                            lineTo(x(run.first().first), size.height)
+                            close()
+                        }
+                        drawPath(area, content.copy(alpha = 0.18f))
+                    }
+                    if (run.size == 1) {
+                        drawCircle(content, 2.5f, Offset(x(run[0].first), y(run[0].second)))
+                    } else {
+                        drawPath(line, content, style = Stroke(width = 3f))
+                    }
+                }
+            }
+            if (yLabels != null) {
+                Column(Modifier.width(36.dp).height(height).padding(start = 6.dp)) {
+                    LightText(yLabels.second, LightTextVariant.Detail, secondary = true)
+                    Spacer(Modifier.weight(1f))
+                    LightText(yLabels.first, LightTextVariant.Detail, secondary = true)
+                }
+            }
+        }
+        AxisLabels(axisLabels, if (yLabels != null) 36.dp else 0.dp)
+    }
+}
+
+/** Colored bars standing on a baseline, one per sample: e.g. stress, colored by level. */
+@Composable
+fun LightBarStrip(
+    bars: List<Triple<Long, Float, Color>>,
+    from: Long,
+    to: Long,
+    max: Float,
+    axisLabels: List<String>,
+    barSeconds: Long,
+    modifier: Modifier = Modifier,
+    height: Dp = 100.dp,
+) {
+    val rule = LightThemeTokens.colors.contentSecondary.copy(alpha = 0.3f)
+    Column(modifier.fillMaxWidth().padding(horizontal = beamInset())) {
+        Canvas(Modifier.fillMaxWidth().height(height)) {
+            val span = (to - from).coerceAtLeast(1).toFloat()
+            drawLine(rule, Offset(0f, size.height), Offset(size.width, size.height), 1f)
+            val w = (barSeconds / span * size.width).coerceAtLeast(1.5f)
+            for ((t, v, c) in bars) {
+                val h = (v / max).coerceIn(0f, 1f) * size.height
+                drawRect(c, Offset((t - from) / span * size.width, size.height - h), Size(w, h))
+            }
+        }
+        AxisLabels(axisLabels, 0.dp)
+    }
+}
+
+/** Day-per-column bars for a week; the last (selected) day solid, the rest gray. */
+@Composable
+fun LightWeekBars(
+    values: List<Float>,
+    letters: List<String>,
+    labels: List<String>,
+    modifier: Modifier = Modifier,
+    ranges: List<Pair<Float, Float>>? = null,
+) {
+    val content = LightThemeTokens.colors.content
+    val faint = LightThemeTokens.colors.contentSecondary.copy(alpha = 0.45f)
+    val top = (ranges?.maxOfOrNull { it.second } ?: values.maxOrNull() ?: 1f).coerceAtLeast(1f)
+    Column(modifier.fillMaxWidth().padding(horizontal = beamInset())) {
+        Canvas(Modifier.fillMaxWidth().height(72.dp)) {
+            val slot = size.width / values.size
+            val barW = slot * 0.5f
+            values.indices.forEach { i ->
+                val color = if (i == values.lastIndex) content else faint
+                val left = slot * i + (slot - barW) / 2
+                if (ranges != null) {
+                    val (lo, hi) = ranges[i]
+                    if (hi <= 0f) return@forEach
+                    val y0 = size.height - hi / top * size.height
+                    val y1 = size.height - lo / top * size.height
+                    drawRect(color, Offset(left, y0), Size(barW, (y1 - y0).coerceAtLeast(2f)))
+                } else {
+                    val h = values[i] / top * size.height
+                    drawRect(color, Offset(left, size.height - h), Size(barW, h))
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+            letters.indices.forEach { i ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    LightText(letters[i], LightTextVariant.Detail, secondary = true)
+                    LightText(labels[i], LightTextVariant.Detail, textAlign = TextAlign.Center)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AxisLabels(labels: List<String>, endPad: Dp) {
+    if (labels.isEmpty()) return
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp, end = endPad)) {
+        labels.forEachIndexed { i, label ->
+            LightText(label, LightTextVariant.Detail, secondary = true)
+            if (i < labels.lastIndex) Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+/** 00 06 12 18 24 for a whole day. */
+val DAY_AXIS = listOf("00", "06", "12", "18", "24")

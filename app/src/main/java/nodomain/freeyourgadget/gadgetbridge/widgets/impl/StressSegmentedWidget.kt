@@ -15,6 +15,7 @@ import nodomain.freeyourgadget.gadgetbridge.ui.light.LightMetric
  * Stress as a segmented gauge (relaxed/mild/moderate/high zones).
  */
 object StressSegmentedWidget : GaugeWidget<StressData?>() {
+    override val beamScreen = nodomain.freeyourgadget.gadgetbridge.activities.beam.BeamStressActivity::class.java
     override val id = "stress_segmented"
     override val label = R.string.menuitem_stress
     override val name = R.string.menuitem_stress_segmented

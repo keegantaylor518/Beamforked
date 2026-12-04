@@ -22,6 +22,7 @@ import kotlin.math.abs
  * Body Energy: today's current level, or the gained/lost breakdown for a past day.
  */
 object BodyEnergyWidget : GaugeWidget<BodyEnergyWidget.Data>() {
+    override val beamScreen = nodomain.freeyourgadget.gadgetbridge.activities.beam.BeamBodyEnergyActivity::class.java
     private val LOG = LoggerFactory.getLogger(BodyEnergyWidget::class.java)
 
     override val id = "bodyenergy"

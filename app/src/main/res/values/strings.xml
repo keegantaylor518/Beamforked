@@ -6274,4 +6274,33 @@
     <string name="beam_lowest">Lowest</string>
     <string name="beam_highest">Highest</string>
     <string name="beam_last_7_nights">Last 7 nights, hours</string>
+    <string name="beam_yesterday">Yesterday</string>
+    <string name="beam_no_data_day">No data recorded this day</string>
+    <string name="beam_heart_rate">Heart rate</string>
+    <string name="beam_body_battery">Body Battery</string>
+    <string name="beam_stress">Stress</string>
+    <string name="beam_bpm">%d bpm</string>
+    <string name="beam_bpm_plus">%d+ bpm</string>
+    <string name="beam_resting">Resting</string>
+    <string name="beam_latest">Latest</string>
+    <string name="beam_today_range">This day</string>
+    <string name="beam_time_in_zones">Time in zones</string>
+    <string name="beam_zone">Zone %d</string>
+    <string name="beam_resting_7_days">Resting, last 7 days</string>
+    <string name="beam_of_100">of 100 now</string>
+    <string name="beam_charged">Charged</string>
+    <string name="beam_drained">Drained</string>
+    <string name="beam_range_7_days">Low to high, last 7 days</string>
+    <string name="beam_stress_avg">Average · %s</string>
+    <string name="beam_stress_relaxed">Relaxed</string>
+    <string name="beam_stress_mild">Mild</string>
+    <string name="beam_stress_moderate">Moderate</string>
+    <string name="beam_stress_high">High</string>
+    <string name="beam_time_per_level">Time per level</string>
+    <string name="beam_avg_7_days">Average, last 7 days</string>
+    <string name="beam_no_workouts">No workouts in the last 30 days</string>
+    <plurals name="beam_workouts_this_week">
+        <item quantity="one">%d workout this week</item>
+        <item quantity="other">%d workouts this week</item>
+    </plurals>
 </resources>

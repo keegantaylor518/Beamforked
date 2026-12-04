@@ -58,7 +58,7 @@ object WorkoutsWidget : GBWidget<WorkoutsWidget.Data> {
     override fun onClick(view: View, config: WidgetConfig, timestamp: Int) {
         WidgetActions.chooseDevice(view.context, config, this) { device ->
             view.context.startActivity(
-                Intent(view.context, WorkoutListActivity::class.java)
+                Intent(view.context, nodomain.freeyourgadget.gadgetbridge.activities.beam.BeamWorkoutsActivity::class.java)
                     .putExtra(GBDevice.EXTRA_DEVICE, device)
             )
         }

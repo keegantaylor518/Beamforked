@@ -37,6 +37,7 @@ import org.slf4j.LoggerFactory
  * resting or manual measurements.
  */
 object HeartRateWidget : GaugeWidget<HeartRateWidget.Data>() {
+    override val beamScreen = nodomain.freeyourgadget.gadgetbridge.activities.beam.BeamHeartRateActivity::class.java
     private val LOG = LoggerFactory.getLogger(HeartRateWidget::class.java)
 
     /**
