@@ -41,7 +41,7 @@ import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBarAction
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBarBackAction
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBarCenter
 
-class LightSettingsActivity : AbstractGBActivity() {
+class LightSettingsActivity : AbstractGBActivity(), nodomain.freeyourgadget.gadgetbridge.activities.LightNativeScreen {
     private var destination by mutableStateOf(Destination.Home)
     private var notificationAccess by mutableStateOf(false)
     private var preferenceRefreshToken by mutableStateOf(0)

@@ -23,7 +23,7 @@ import nodomain.freeyourgadget.gadgetbridge.util.GB
  * Beam's one menu. Everything that isn't the board lives here: sync, the watch, the board's
  * contents and settings.
  */
-class BeamMenuActivity : AbstractGBActivity() {
+class BeamMenuActivity : AbstractGBActivity(), nodomain.freeyourgadget.gadgetbridge.activities.LightNativeScreen {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         supportActionBar?.hide()

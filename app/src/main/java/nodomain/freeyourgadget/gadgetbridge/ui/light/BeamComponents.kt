@@ -1,7 +1,7 @@
 package nodomain.freeyourgadget.gadgetbridge.ui.light
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import nodomain.freeyourgadget.gadgetbridge.ui.light.lightClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -149,7 +149,7 @@ fun LightDateStepper(
         StepperArrow("‹", "Previous", true, onPrevious)
         Column(
             Modifier.weight(1f)
-                .clickable(enabled = onToday != null) { onToday?.invoke() },
+                .lightClickable(enabled = onToday != null) { onToday?.invoke() },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             LightText(title, LightTextVariant.Button, textAlign = TextAlign.Center)
@@ -168,7 +168,7 @@ private fun StepperArrow(glyph: String, label: String, enabled: Boolean, onClick
                 role = Role.Button
                 contentDescription = label
             }
-            .clickable(enabled = enabled, onClick = onClick),
+            .lightClickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         LightText(glyph, LightTextVariant.Heading, secondary = !enabled)

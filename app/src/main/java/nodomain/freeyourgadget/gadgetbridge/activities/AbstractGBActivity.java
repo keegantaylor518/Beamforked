@@ -136,6 +136,24 @@ public abstract class AbstractGBActivity extends AppCompatActivity implements GB
         activity.setLanguage(GBApplication.getLanguage(), false);
     }
 
+    /**
+     * Stock Android screens are laid out for 5–7" phones and look tiny on the Light Phone III's
+     * 3.92" display. Scale their density (text, spacing and touch targets together) so they sit
+     * closer to LightOS sizes. Light-styled screens size themselves and are left alone.
+     */
+    private static final float LEGACY_SCREEN_SCALE = 1.35f;
+
+    @Override
+    protected void attachBaseContext(final android.content.Context newBase) {
+        if (this instanceof LightNativeScreen) {
+            super.attachBaseContext(newBase);
+            return;
+        }
+        final android.content.res.Configuration config = new android.content.res.Configuration(newBase.getResources().getConfiguration());
+        config.densityDpi = Math.round(config.densityDpi * LEGACY_SCREEN_SCALE);
+        super.attachBaseContext(newBase.createConfigurationContext(config));
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         IntentFilter filterLocal = new IntentFilter();

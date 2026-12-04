@@ -35,7 +35,7 @@ import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBarBackAction
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBarCenter
 import nodomain.freeyourgadget.gadgetbridge.util.NotificationUtils
 
-class AppBlacklistActivity : AbstractGBActivity() {
+class AppBlacklistActivity : AbstractGBActivity(), nodomain.freeyourgadget.gadgetbridge.activities.LightNativeScreen {
     private var refreshToken by mutableStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {

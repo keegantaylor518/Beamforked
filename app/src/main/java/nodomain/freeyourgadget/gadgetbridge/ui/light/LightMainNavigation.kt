@@ -50,7 +50,7 @@ object LightMainNavigation {
                             label = "",
                             contentDescription = context.getString(R.string.menuitem_calendar),
                             onClick = onCalendar::run,
-                            iconRes = R.drawable.ic_calendar_month,
+                            iconRes = R.drawable.ic_lightos_calendar,
                         )
                     } else LightTopBarBackAction(context.getString(R.string.beam_board), onBack::run),
                     center = LightTopBarCenter.Text(

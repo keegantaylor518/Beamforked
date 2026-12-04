@@ -60,7 +60,7 @@ data class BeamDay(val startMillis: Long) {
  * Shared frame for Beam's detail screens: back + title, a ‹ day › stepper, and content loaded
  * off the main thread for the selected day.
  */
-abstract class BeamDayActivity<T : Any> : AbstractGBActivity() {
+abstract class BeamDayActivity<T : Any> : AbstractGBActivity(), nodomain.freeyourgadget.gadgetbridge.activities.LightNativeScreen {
     protected lateinit var device: GBDevice
     private var day by mutableStateOf(BeamDay.today())
     private var data by mutableStateOf<T?>(null)

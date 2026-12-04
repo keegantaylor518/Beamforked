@@ -42,7 +42,7 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-class NotificationManagementActivity : AbstractGBActivity() {
+class NotificationManagementActivity : AbstractGBActivity(), nodomain.freeyourgadget.gadgetbridge.activities.LightNativeScreen {
     private var refreshToken by mutableStateOf(0)
     private var notificationAccess by mutableStateOf(false)
     private var editingChoice by mutableStateOf<NotificationChoice?>(null)

@@ -153,7 +153,7 @@ class DashboardFragment : Fragment(), HeaderShadePage {
     }
 
     fun openCalendar() {
-        val intent = Intent(requireActivity(), DashboardCalendarActivity::class.java)
+        val intent = Intent(requireActivity(), nodomain.freeyourgadget.gadgetbridge.activities.beam.BeamCalendarActivity::class.java)
         intent.putExtra(DashboardCalendarActivity.EXTRA_TIMESTAMP, day.timeInMillis)
         calendarLauncher.launch(intent)
     }

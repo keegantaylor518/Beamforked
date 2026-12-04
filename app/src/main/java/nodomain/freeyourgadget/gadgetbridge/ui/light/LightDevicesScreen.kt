@@ -1,6 +1,6 @@
 package nodomain.freeyourgadget.gadgetbridge.ui.light
 
-import androidx.compose.foundation.clickable
+import nodomain.freeyourgadget.gadgetbridge.ui.light.lightClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -147,7 +147,7 @@ private fun LightDeviceActionRow(action: LightMenuAction, onClick: () -> Unit) {
                 contentDescription = description
                 if (!action.enabled) disabled()
             }
-            .clickable(enabled = action.enabled, onClick = onClick)
+            .lightClickable(enabled = action.enabled, onClick = onClick)
             .padding(vertical = 6.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
@@ -181,7 +181,7 @@ private fun LightDeviceRow(
         .joinToString(" · ")
     Column(
         Modifier.fillMaxWidth()
-            .clickable(onClick = onClick)
+            .lightClickable(onClick = onClick)
             .semantics {
                 role = Role.Button
                 stateDescription = device.state

@@ -44,7 +44,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 
-enum class LightTextVariant { Title, Heading, Copy, Button, Detail }
+enum class LightTextVariant { Title, Heading, Copy, Button, Detail, Fine }
 
 @Composable
 fun LightText(
@@ -55,6 +55,7 @@ fun LightText(
     textAlign: TextAlign? = null,
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
+    color: androidx.compose.ui.graphics.Color? = null,
 ) {
     val style: TextStyle = when (variant) {
         LightTextVariant.Title -> LightThemeTokens.typography.title
@@ -62,12 +63,13 @@ fun LightText(
         LightTextVariant.Copy -> LightThemeTokens.typography.copy
         LightTextVariant.Button -> LightThemeTokens.typography.button
         LightTextVariant.Detail -> LightThemeTokens.typography.detail
+        LightTextVariant.Fine -> LightThemeTokens.typography.fine
     }
     BasicText(
         text = text,
         modifier = modifier,
         style = (if (textAlign == null) style else style.copy(textAlign = textAlign)).copy(
-            color = if (secondary) LightThemeTokens.colors.contentSecondary else LightThemeTokens.colors.content,
+            color = color ?: if (secondary) LightThemeTokens.colors.contentSecondary else LightThemeTokens.colors.content,
         ),
         maxLines = maxLines,
         overflow = overflow,
@@ -87,7 +89,7 @@ fun LightTopBarBackAction(contentDescription: String, onClick: () -> Unit) =
         label = "",
         contentDescription = contentDescription,
         onClick = onClick,
-        iconRes = R.drawable.ic_light_back,
+        iconRes = R.drawable.ic_lightos_back,
     )
 
 sealed interface LightTopBarCenter {
@@ -102,7 +104,8 @@ fun LightTopBar(
     rightAction: LightTopBarAction? = null,
     modifier: Modifier = Modifier,
 ) {
-    val height = LightSpacing.control
+    // LightOS top bar: 3 grid units tall, Fine text (Light SDK LightTopBar.kt).
+    val height = 3f.lightGridUnitsAsDp()
     Box(modifier.fillMaxWidth().height(height).padding(horizontal = 1f.lightGridUnitsAsDp())) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             LightTopBarActionView(leftAction, Modifier.widthIn(max = 72.dp))
@@ -112,13 +115,13 @@ fun LightTopBar(
         Box(Modifier.fillMaxWidth().height(height), contentAlignment = Alignment.Center) {
             when (val value = center) {
                 is LightTopBarCenter.Text -> LightText(
-                    value.value, LightTextVariant.Button,
+                    value.value, LightTextVariant.Fine,
                     Modifier.widthIn(max = 160.dp)
                         .then(if (value.onClick != null) Modifier.semantics {
                             role = Role.Button
                             contentDescription = value.value
                         } else Modifier)
-                        .clickable(enabled = value.onClick != null) { value.onClick?.invoke() },
+                        .lightClickable(enabled = value.onClick != null) { value.onClick?.invoke() },
                     textAlign = TextAlign.Center,
                 )
                 is LightTopBarCenter.TwoLine -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -141,13 +144,13 @@ private fun LightTopBarActionView(action: LightTopBarAction?, modifier: Modifier
                 contentDescription = action.contentDescription
                 if (!action.enabled || action.onClick == null) disabled()
             }
-            .clickable(enabled = action.enabled && action.onClick != null) { action.onClick?.invoke() }
+            .lightClickable(enabled = action.enabled && action.onClick != null) { action.onClick?.invoke() }
     if (action.iconRes != null) {
         Box(actionModifier, contentAlignment = Alignment.Center) {
             Image(
                 painter = painterResource(action.iconRes),
                 contentDescription = null,
-                modifier = Modifier.size(30.dp),
+                modifier = Modifier.size(2f.lightGridUnitsAsDp()),
                 colorFilter = ColorFilter.tint(
                     if (action.enabled) LightThemeTokens.colors.content else LightThemeTokens.colors.contentSecondary,
                 ),
@@ -156,7 +159,7 @@ private fun LightTopBarActionView(action: LightTopBarAction?, modifier: Modifier
     } else {
         LightText(
             text = action.label,
-            variant = LightTextVariant.Button,
+            variant = LightTextVariant.Fine,
             modifier = actionModifier.heightIn(min = LightSpacing.control).padding(horizontal = 4.dp),
             secondary = !action.enabled,
         )
@@ -184,7 +187,7 @@ fun LightRow(
     Row(
         modifier = modifier.fillMaxWidth()
             .then(interactionModifier)
-            .clickable(enabled = clickHandler != null) { clickHandler?.invoke() }
+            .lightClickable(enabled = clickHandler != null) { clickHandler?.invoke() }
             .padding(
                 horizontal = 1f.lightGridUnitsAsDp(),
                 vertical = LightSpacing.rowVertical,
@@ -408,8 +411,6 @@ fun LightScrollContainer(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        content = content,
-    )
+    // LightOS scroll view with its own scrollbar in the right gutter (Light SDK LightScrollView).
+    LightScrollView(modifier.fillMaxSize(), scrollBarPosition = LightScrollBarPosition.Outside, content = content)
 }

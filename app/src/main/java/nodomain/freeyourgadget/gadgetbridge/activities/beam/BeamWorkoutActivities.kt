@@ -3,7 +3,7 @@ package nodomain.freeyourgadget.gadgetbridge.activities.beam
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import androidx.compose.foundation.clickable
+import nodomain.freeyourgadget.gadgetbridge.ui.light.lightClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -82,7 +82,7 @@ private fun whenLabel(context: Context, date: Date): String {
 private fun durationSeconds(s: BaseActivitySummary) = (s.endTime.time - s.startTime.time) / 1000
 
 /** Shell for Beam screens that load once: back, title, content. */
-abstract class BeamLoadActivity<T : Any> : AbstractGBActivity() {
+abstract class BeamLoadActivity<T : Any> : AbstractGBActivity(), nodomain.freeyourgadget.gadgetbridge.activities.LightNativeScreen {
     private var data by mutableStateOf<T?>(null)
     private var failed by mutableStateOf(false)
 
@@ -187,7 +187,7 @@ class BeamWorkoutsActivity : BeamLoadActivity<BeamWorkoutsActivity.Data>() {
             append(whenLabel(this@BeamWorkoutsActivity, row.start))
             if (row.distanceMeters > 0) append(" · ").append(WorkoutValueFormatter().formatTileValue(row.distanceMeters, ActivitySummaryEntries.UNIT_METERS))
         }
-        Box(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Box(Modifier.fillMaxWidth().lightClickable(onClick = onClick)) {
             LightBoardBlock(LightMetric(label = row.kind.getLabel(this@BeamWorkoutsActivity), value = formatHm(row.seconds), detail = detail))
         }
     }

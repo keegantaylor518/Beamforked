@@ -34,7 +34,7 @@ import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBarCenter
 import nodomain.freeyourgadget.gadgetbridge.util.NotificationUtils
 import org.apache.commons.lang3.StringUtils
 
-class NotificationFilterActivity : AbstractGBActivity() {
+class NotificationFilterActivity : AbstractGBActivity(), nodomain.freeyourgadget.gadgetbridge.activities.LightNativeScreen {
     private var filterMode by mutableStateOf(NOTIFICATION_FILTER_MODE_NONE)
     private var filterSubMode by mutableStateOf(NOTIFICATION_FILTER_SUBMODE_ANY)
     private var words by mutableStateOf("")

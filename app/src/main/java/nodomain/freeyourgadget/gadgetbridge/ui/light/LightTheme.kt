@@ -33,6 +33,8 @@ data class LightTypography(
     val copy: TextStyle,
     val button: TextStyle,
     val detail: TextStyle,
+    /** LightOS "fine": top bar titles and text buttons. */
+    val fine: TextStyle = button,
 )
 
 object LightThemeColors {
@@ -84,6 +86,8 @@ private fun rememberLightTypography(): LightTypography {
         copy = TextStyle(fontSize = scaled(30f), fontFamily = fontFamily, fontWeight = FontWeight.Normal, lineHeight = scaled(45f)),
         button = TextStyle(fontSize = scaled(25f), fontFamily = fontFamily, fontWeight = FontWeight.Medium, letterSpacing = scaled(0.75f), lineHeight = scaled(29f)),
         detail = TextStyle(fontSize = scaled(20f), fontFamily = fontFamily, fontWeight = FontWeight.Normal, lineHeight = scaled(29f)),
+        // Values from the Light SDK typography table (LightOS style/index.ts, LP3).
+        fine = TextStyle(fontSize = scaled(25f), fontFamily = fontFamily, fontWeight = FontWeight.Normal, letterSpacing = scaled(0.75f), lineHeight = scaled(28.75f)),
     )
 }
 

@@ -51,7 +51,7 @@ import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBarBackAction
 import nodomain.freeyourgadget.gadgetbridge.ui.light.LightTopBarCenter
 import nodomain.freeyourgadget.gadgetbridge.util.Prefs
 
-class LightDeviceSettingsActivity : AbstractGBActivity() {
+class LightDeviceSettingsActivity : AbstractGBActivity(), nodomain.freeyourgadget.gadgetbridge.activities.LightNativeScreen {
     private lateinit var device: GBDevice
     private lateinit var rootItems: List<DeviceSetting>
     private var items by mutableStateOf<List<DeviceSetting>>(emptyList())
