@@ -6371,10 +6371,15 @@
     <string name="beam_stat_charged">+%d charged</string>
     <string name="beam_stat_drained">−%d drained</string>
     <string name="beam_view_summary">Summary</string>
+    <string name="beam_view_more">More</string>
+    <string name="beam_view_route">Route</string>
+    <string name="beam_previous_workout">Previous workout</string>
+    <string name="beam_next_workout">Next workout</string>
+    <string name="beam_stat_down">%s down</string>
     <string name="beam_view_sets">Sets</string>
     <string name="beam_view_splits">Splits</string>
     <string name="beam_view_charts">Charts</string>
-    <string name="beam_view_details">Details</string>
+    <string name="beam_view_details">All figures</string>
     <string name="beam_word_avg">avg</string>
     <string name="beam_word_max">max</string>
     <string name="beam_stat_up">%s up</string>

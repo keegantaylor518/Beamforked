@@ -205,7 +205,7 @@ fun LightRouteMap(route: List<Pair<Double, Double>>, modifier: Modifier = Modifi
     val ys = route.map { it.first }
     val minX = xs.min(); val maxX = xs.max(); val minY = ys.min(); val maxY = ys.max()
     Canvas(modifier.fillMaxWidth().padding(horizontal = beamInset()).chartHeight(height)) {
-        val pad = 16f
+        val pad = 10f
         val spanX = (maxX - minX).takeIf { it > 0 } ?: 1e-9
         val spanY = (maxY - minY).takeIf { it > 0 } ?: 1e-9
         val scale = minOf((size.width - 2 * pad) / spanX, (size.height - 2 * pad) / spanY)
